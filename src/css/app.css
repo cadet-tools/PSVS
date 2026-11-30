@@ -977,3 +977,7 @@ dialog.cmdk{width:min(720px,calc(100vw - 32px));max-height:min(640px,calc(100vh 
 .al-stats{margin-bottom:14px}
 .al-stats .stat{cursor:pointer}
 .al-block.al-flash{outline:2px solid var(--tone);outline-offset:2px}
+.al-sec{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:22px 0 10px;font-size:20px}
+.al-sec small{font-size:13px;font-weight:400}
+.al-sec .al-count{--tone:var(--acc,var(--teal))}
+.al-tsub{display:block;font-size:12px;margin-top:2px;font-weight:400}

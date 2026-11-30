@@ -1,5 +1,9 @@
 # Izmaiņu vēsture
 
+## 1.61.1 — 2026-11-30
+- Skaitļu atšķirība (sānjoslā 52, lapā/pārskatā 56): sānjosla skaitīja tikai `sev > 0`, lapa — visus. Tagad `CP.alertSplit()` dala: **uzdevumi** (`kind: task`), **brīdinājumi** (`sev ≥ 1`), **informācija** (`sev 0`, piem., dzimšanas dienas, datu kvalitātes kopsavilkums, kopijas pārbaudes atgādinājums). Sānjoslas skaitlis, pārskata flīze un lapas virsraksts = uzdevumi + brīdinājumi; informācija rādīta atsevišķi un netiek skaitīta (paskaidrojums pogas `title`).
+- Lapa “Uzdevumi un brīdinājumi”: trīs flīzes (Uzdevumi · Brīdinājumi ar steidzamo skaitu · Informācija) un trīs daļas; brīdinājumi un informācija — blokos pa veidiem; vēlāki un nesen izpildītie uzdevumi — daļā “Uzdevumi”.
+
 ## 1.61.0 — 2026-11-30
 - Lapa “Uzdevumi un brīdinājumi” (`CP.pages.alerts`, dashboard.js): brīdinājumi sagrupēti blokos pēc `kind` (uzdevumi; dokumenti/MTL/apliecības; reģistrācija/arhīvs/ziņapmaiņa; personu dati; apmeklējums; ekipējums; vecums; dati/kopijas; citi) kartītēs `.al-block` mūra izkārtojumā `.cards2`; katrā skaits un steidzamo skaits, svarīgākie augšā, pēc 8 — “Rādīt vēl”. Augšā flīzes ar skaitu katrā blokā (uzspiežot ritina uz bloku). Vēlāki uzdevumi, sakrītošie tālruņi un nesen izpildītie — tajā pašā režģī.
 

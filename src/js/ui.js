@@ -127,8 +127,8 @@
   function renderNav() {
     const nav = S.page === 'person' ? 'people' : S.page === 'formEdit' ? 'forms' : S.page;
     U.qsa('.nav [data-page]').forEach(b => b.classList.toggle('active', b.dataset.page === nav));
-    const n = D.alerts().filter(a => a.sev > 0).length, badge = U.$('alertBadge');
-    if (badge) { badge.textContent = n; badge.classList.toggle('hidden', !n); }
+    const sp = CP.alertSplit ? CP.alertSplit() : { act: D.alerts().filter(a => a.sev > 0).length, tasks: [], warns: [], info: [] }, n = sp.act, badge = U.$('alertBadge');
+    if (badge) { badge.textContent = n; badge.classList.toggle('hidden', !n); badge.parentElement.title = `Uzdevumi un brīdinājumi: ${sp.tasks.length} uzdevumi + ${sp.warns.length} brīdinājumi = ${n}${sp.info.length ? ` (vēl ${sp.info.length} informācijai — netiek skaitīti)` : ''}`; }
   }
 
   function renderSide() {
