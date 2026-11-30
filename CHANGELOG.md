@@ -1,5 +1,8 @@
 # Izmaiņu vēsture
 
+## 1.61.0 — 2026-11-30
+- Lapa “Uzdevumi un brīdinājumi” (`CP.pages.alerts`, dashboard.js): brīdinājumi sagrupēti blokos pēc `kind` (uzdevumi; dokumenti/MTL/apliecības; reģistrācija/arhīvs/ziņapmaiņa; personu dati; apmeklējums; ekipējums; vecums; dati/kopijas; citi) kartītēs `.al-block` mūra izkārtojumā `.cards2`; katrā skaits un steidzamo skaits, svarīgākie augšā, pēc 8 — “Rādīt vēl”. Augšā flīzes ar skaitu katrā blokā (uzspiežot ritina uz bloku). Vēlāki uzdevumi, sakrītošie tālruņi un nesen izpildītie — tajā pašā režģī.
+
 ## 1.60.1 — 2026-11-30
 - Labots: līguma izbeigšana rādīja “nav līguma”, ja līgums bija **pievienots kā fails** (skenēts, dokumenta veids “Līgums”), nevis sagatavots rīkā. Tagad `CP.termination.contractsOf(p)` ņem vērā rīkā sagatavotos līgumus, dokumentus “Līgums” (Nr. un datums no dokumenta; veids pēc vecuma līguma datumā) un līguma Nr. kartītē; dublikāti pēc numura netiek rādīti. Izbeidzot pievienotajam dokumentam tiek ierakstīts `terminated` (fails netiek mainīts), Dokumentos redzams “izbeigts …”.
 

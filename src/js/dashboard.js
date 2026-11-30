@@ -93,16 +93,37 @@
     ui.go('people');
   };
 
+  // kopsavilkuma flīze → ritina uz bloku
+  document.addEventListener('click', e => { const b = e.target.closest('[data-alblock]'); if (!b) return; e.preventDefault(); const el = document.getElementById(b.dataset.alblock); if (!el) return; el.scrollIntoView({ behavior: 'smooth', block: 'start' }); el.classList.add('al-flash'); setTimeout(() => el.classList.remove('al-flash'), 1400); });
   CP.pages.alerts = {
     render() {
       const al = D.alerts(), inY = t => D.inYear(D.person(t.personId)) || t.yearId === D.activeYear();
       const done = S.db.tasks.filter(t => t.done && inY(t)).sort((a, b) => String(b.doneAt).localeCompare(String(a.doneAt))).slice(0, 15);
       const allTasks = S.db.tasks.filter(t => !t.done && inY(t) && !(t.due && U.daysTo(t.due) <= 7));
+      // Bloki pēc veida (kā pārskatā): katrā — skaits, svarīgākie augšā, garš saraksts saīsināts
+      const GROUPS = [
+        ['tasks', 'Uzdevumi un termiņi', 'task', 'red', k => k === 'task'],
+        ['docs', 'Dokumenti', 'fileAlert', 'amber', k => ['document', 'mtl', 'idcard'].includes(k)],
+        ['reg', 'Reģistrācija, arhīvs un ziņapmaiņa', 'check', 'blue', k => k === 'registry'],
+        ['data', 'Personu dati', 'users', 'violet', k => ['group', 'phone', 'quality'].includes(k)],
+        ['att', 'Apmeklējums', 'calendar', 'green', k => k === 'attendance'],
+        ['eq', 'Ekipējums', 'backpack', 'olive', k => k === 'equipment'],
+        ['age', 'Dzimšanas dienas un vecums', 'cake', 'blue', k => ['birthday', 'adult18', 'age21', 'adult'].includes(k)],
+        ['sys', 'Dati, kopijas un glabāšana', 'shield', 'violet', k => ['backup', 'retention', 'drive'].includes(k)],
+      ];
+      const used = new Set(), blocks = GROUPS.map(([id, t, icon, tone, f]) => { const xs = al.filter(x => f(x.kind)); xs.forEach(x => used.add(x)); return { id, t, icon, tone, xs }; });
+      const rest = al.filter(x => !used.has(x)); if (rest.length) blocks.push({ id: 'other', t: 'Citi', icon: 'bell', tone: 'amber', xs: rest });
+      const MAX = 8, live = blocks.filter(b => b.xs.length);
+      const card = b => { const xs = b.xs.slice().sort((p, q) => (q.sev || 0) - (p.sev || 0)), bad = xs.filter(x => x.sev > 1).length, warn = xs.filter(x => x.sev === 1).length;
+        return `<section class="card al-block" id="al-${b.id}" data-tone="${b.tone}"><h3 class="al-head"><span class="al-hic">${CP.ic(b.icon)}</span><span class="grow">${esc(b.t)}</span>
+          ${bad ? `<span class="tag red">${bad} steidzami</span>` : ''}<span class="al-count" title="${warn ? warn + ' jāpievērš uzmanība' : ''}">${xs.length}</span></h3>
+          ${xs.slice(0, MAX).map(alertRow).join('')}${xs.length > MAX ? `<details class="al-more"><summary>Rādīt vēl ${xs.length - MAX}</summary>${xs.slice(MAX).map(alertRow).join('')}</details>` : ''}</section>`; };
       return `<div class="page">${ui.pageHead('Uzdevumi un brīdinājumi', `${U.yearLabel(D.activeYear())} · termiņi, dokumenti, ekipējums, dzimšanas dienas`)}
-        <section class="card">${al.map(alertRow).join('') || '<p class="muted">Nav aktīvu brīdinājumu.</p>'}</section>
+        ${live.length ? `<div class="stats al-stats">${live.map(b => `<button class="stat" data-tone="${b.tone}" data-alblock="al-${b.id}">${CP.ic(b.icon)}<span>${esc(b.t)}</span><strong class="${b.xs.some(x => x.sev > 1) ? 'red' : b.xs.some(x => x.sev) ? 'warn' : ''}">${b.xs.length}</strong></button>`).join('')}</div>` : ''}
+        <div class="cards2">${live.map(card).join('') || '<section class="card"><p class="muted">Nav aktīvu brīdinājumu.</p></section>'}
         ${allTasks.length ? `<section class="card"><h3>Vēlāki uzdevumi</h3>${allTasks.map(t => alertRow({ kind: 'task', personId: t.personId, taskId: t.id, sev: 0, msg: `${U.full(D.person(t.personId))}: ${t.text}`, when: t.due })).join('')}</section>` : ''}
         ${(() => { if (D.activeYear() !== U.schoolYear()) return ''; const g = D.phoneConflicts().filter(x => x.entries.some(e => D.inYear(e.p))); return g.length ? `<section class="card"><h3>☎ Sakrītoši tālruņi (${g.length})</h3><p class="muted small">⚠ — viens numurs norādīts dažādām personām (iespējama kļūda). ℹ — tas pats vecāks vairākiem bērniem (brāļi/māsas).</p>${g.map(x => `<div class="row"><span class="${x.suspicious ? 'warn' : 'muted'}">${x.suspicious ? '⚠' : 'ℹ'} <b>${esc(U.prettyPhone(x.num))}</b></span><div class="grow small">${x.entries.map(e => e.f === 'phone' ? `<a href="#" data-person="${e.p.id}">${esc(U.full(e.p))}</a> <span class="muted">(jaunietis)</span>` : `${esc(e.p[e.f.replace('Phone', 'Name')] || '?')} <span class="muted">(${e.role},</span> <a href="#" data-person="${e.p.id}">${esc(U.full(e.p))}</a><span class="muted">)</span>`).join('; ')}</div></div>`).join('')}</section>` : ''; })()}
-        ${done.length ? `<details class="card"><summary><b>Nesen izpildītie</b></summary>${done.map(t => `<div class="row done"><div class="grow">${esc(U.full(D.person(t.personId)))}: ${esc(t.text)}</div><button class="sm ghost" data-act="taskDone" data-arg="${t.id}">Atjaunot</button></div>`).join('')}</details>` : ''}</div>`;
+        ${done.length ? `<details class="card"><summary><b>Nesen izpildītie</b></summary>${done.map(t => `<div class="row done"><div class="grow">${esc(U.full(D.person(t.personId)))}: ${esc(t.text)}</div><button class="sm ghost" data-act="taskDone" data-arg="${t.id}">Atjaunot</button></div>`).join('')}</details>` : ''}</div></div>`;
     }
   };
 })(window.CP);

@@ -960,3 +960,20 @@ dialog.cmdk{width:min(720px,calc(100vw - 32px));max-height:min(640px,calc(100vh 
 .hc-checks li{padding:2px 0}
 .okc2{color:var(--green)} .warnc{color:var(--amber)}
 .tag.ok{border-color:var(--teal-b);color:var(--green)}
+
+/* --- Uzdevumi un brīdinājumi: bloki pa veidiem --- */
+.al-block[data-tone="green"],.al-stats .stat[data-tone="green"]{--tone:var(--t-green,#3fb68b)}
+.al-block[data-tone="blue"],.al-stats .stat[data-tone="blue"]{--tone:var(--t-blue,#5aa2e0)}
+.al-block[data-tone="amber"],.al-stats .stat[data-tone="amber"]{--tone:var(--t-amber,#e3a74a)}
+.al-block[data-tone="violet"],.al-stats .stat[data-tone="violet"]{--tone:var(--t-violet,#9b8ce6)}
+.al-block[data-tone="olive"],.al-stats .stat[data-tone="olive"]{--tone:var(--t-olive,#a9b85a)}
+.al-block[data-tone="red"],.al-stats .stat[data-tone="red"]{--tone:var(--t-red,#e5675f)}
+.al-head{display:flex;align-items:center;gap:10px;margin:0 0 8px}
+.al-hic{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:10px;flex:none;color:var(--tone);background:color-mix(in srgb,var(--tone) 16%,transparent)}
+.al-hic .ic{width:18px;height:18px}
+.al-count{font-size:13px;font-weight:700;min-width:28px;text-align:center;padding:2px 8px;border-radius:999px;background:color-mix(in srgb,var(--tone) 18%,transparent);color:var(--tone)}
+.al-block .row.alert{padding:8px 0}
+.al-more summary{cursor:pointer;color:var(--acc,var(--teal));font-size:13px;padding:8px 0 2px}
+.al-stats{margin-bottom:14px}
+.al-stats .stat{cursor:pointer}
+.al-block.al-flash{outline:2px solid var(--tone);outline-offset:2px}
