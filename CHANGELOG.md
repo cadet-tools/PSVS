@@ -1,6 +1,6 @@
 # Izmaiņu vēsture
 
-## 1.64.0 — 2026-11-30 (testa kanālā)
+## 1.64.0 — 2026-11-30
 - Apmeklējums → cilne **Periods** (`attendance.js`: `period`, `perData`, `perRange`; stāvoklis `S.att.per`): grupa vai visa vienība; periods — mācību gads, 1./2. pusgads, šis mēnesis, izvēlēti mācību gada mēneši (vairāki), datumi no–līdz; veids — viss / nodarbības / pasākumi. Personai: nodarbības bija (+, k) / atzīmētās, %, nebija (n, a — a atsevišķi), slimības dēļ (s, neskaitās); pasākumi — piedalījās / pasākumi personas grupai vai visai vienībai; mēnešu kolonnas (nodarbību % un ★ pasākumi). Nodarbības — līdz šodienai; personai skaitās savas grupas un visas vienības nodarbības. `A.perCsv` (CSV ar `;` un BOM Excel), `A.perPrint` (drukas logs).
 
 ## 1.63.1 — 2026-11-30
