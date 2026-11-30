@@ -1,5 +1,8 @@
 # Izmaiņu vēsture
 
+## 1.63.0 — 2026-11-30
+- Personas rediģēšanas logs (`people.js`, `#personDialog`): galvenē izvēlne `#personPick` (šī mācību gada personas pēc uzvārda, arhivētā — tikai ja to rediģē) un ‹ › pogas (`A.ppStep`). Izmaiņu pārbaude — formas stāvokļa salīdzinājums ar stāvokli pēc atvēršanas; ja mainīts — logs `#ppAskDialog`: “Turpināt rediģēt” / “Atmest izmaiņas” / “Saglabāt un pāriet” (parastā saglabāšana ar visām pārbaudēm; ja tā neizdodas vai prasa apstiprinājumu — paliek tā pati persona). Jaunai personai izvēlnes nav.
+
 ## 1.62.1 — 2026-11-30
 - Sākuma paziņojumu logs (`CP.notices`) sadalīts tāpat kā lapa: Uzdevumi · Brīdinājumi · Informācija, katrā atverami bloki pa veidiem (`CP.alertBlocks` — kopīgs ar lapu); pirmais bloks un bloki ar steidzamiem — atvērti; līdz 6 rindām blokā, “… un vēl N — skatīt visus →” atver lapu pie attiecīgā bloka. Trūkstošajiem dokumentiem poga “Pievienot” (→ Dokumenti).
 

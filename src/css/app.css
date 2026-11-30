@@ -998,3 +998,9 @@ dialog.cmdk{width:min(720px,calc(100vw - 32px));max-height:min(640px,calc(100vh 
 .nt-blk>summary::after{content:'▸';color:var(--muted);margin-left:4px}
 .nt-blk[open]>summary::after{content:'▾'}
 .nt-blk .al-hic{width:28px;height:28px;border-radius:8px}
+/* Rediģēšanas logā — personas maiņa */
+#personDialog .dlg-head{gap:10px}
+.pp-wrap{display:flex;align-items:center;gap:4px;margin-left:auto;min-width:0}
+.pp-wrap select{max-width:min(340px,45vw);padding:6px 10px;font-size:14px}
+.pp-wrap .ghost{font-size:18px;line-height:1;padding:4px 10px}
+@media (max-width:640px){#personDialog .dlg-head{flex-wrap:wrap}.pp-wrap{order:3;width:100%;margin-left:0}.pp-wrap select{max-width:none;flex:1}}

@@ -11,7 +11,7 @@ window.CP = window.CP || {};
 (function (CP) {
   'use strict';
 
-  CP.VERSION = '1.62.1';
+  CP.VERSION = '1.63.0';
   /** “Ziņot” sūtīšanas adrese: izstrādātāja Google Apps Script tīmekļa lietotne (…/exec). Tukša → tikai “Saglabāt failā”. */
   CP.FEEDBACK_URL = 'https://script.google.com/macros/s/AKfycbyzvkwL6wk-0agFYpD2fqAy8JQdNUjpDyk31xEvqCkmh5HJAKeUVbWnVp_psljGpCUr/exec';
   /* Lietošanas analītika (docs/ANALYTICS.md): Apps Script tīmekļa lietotnes adrese (…/exec). Tukša = nekas netiek sūtīts.
@@ -3036,6 +3036,40 @@ window.CP = window.CP || {};
   A.addPersonTransfer = () => { U.$('addPickDialog')?.close(); A.transferIn(); };
   A.addPersonScan = () => { U.$('addPickDialog')?.close(); A.scan(); };
   A.edit = (pid, el) => openPerson(pid, el?.dataset.sec);
+  /* --- Personas maiņa rediģēšanas logā: izvēlne augšā (un ‹ ›); ja ir nesaglabātas izmaiņas — jautā: saglabāt / atmest / turpināt --- */
+  let snap = '', pendingSwitch = null;
+  const formState = () => { try { return JSON.stringify(ui.readForm(form)); } catch (e) { return ''; } };
+  const isDirty = () => !!editing && snap !== '' && formState() !== snap;
+  const pickList = () => { const cur = D.person(editing), xs = D.peopleInYear().filter(p => p.status !== 'archived' || p.id === editing); if (cur && !xs.includes(cur)) xs.push(cur); return xs.sort((a, b) => U.cmp(U.sortName(a), U.sortName(b))); };
+  function paintPick() {
+    const head = U.qs('#personDialog .dlg-head'); let w = U.$('personPickWrap');
+    if (!editing) { w?.remove(); return; }
+    if (!w) { w = document.createElement('div'); w.id = 'personPickWrap'; w.className = 'pp-wrap'; head.insertBefore(w, head.querySelector('[data-close]')); }
+    const xs = pickList(), i = xs.findIndex(p => p.id === editing);
+    w.innerHTML = `<button type="button" class="ghost sm" data-act="ppStep" data-arg="-1" title="Iepriekšējā persona" ${i > 0 ? '' : 'disabled'}>‹</button>
+      <select id="personPick" aria-label="Rediģēt citu personu" title="Pāriet uz citas personas rediģēšanu">${xs.map(p => `<option value="${p.id}" ${p.id === editing ? 'selected' : ''}>${esc(U.sortName(p))}${D.groupOf(p) ? ' · ' + esc(D.groupOf(p)) : ''}${p.status === 'archived' ? ' (arhīvā)' : ''}</option>`).join('')}</select>
+      <button type="button" class="ghost sm" data-act="ppStep" data-arg="1" title="Nākamā persona" ${i >= 0 && i < xs.length - 1 ? '' : 'disabled'}>›</button>`;
+  }
+  function switchTo(pid) {
+    if (!pid || pid === editing) return;
+    if (!isDirty()) return openPerson(pid);
+    const p = D.person(editing);
+    let d = U.$('ppAskDialog'); if (!d) { d = document.createElement('dialog'); d.id = 'ppAskDialog'; document.body.appendChild(d); }
+    d.innerHTML = `<header class="dlg-head"><h2>Nesaglabātas izmaiņas</h2></header>
+      <div class="dlg-body"><p><b>${esc(U.full(p))}</b> datos ir izmaiņas, kas vēl nav saglabātas.</p><p class="small muted">Ko darīt, pirms atver <b>${esc(U.full(D.person(pid)))}</b>?</p></div>
+      <footer class="dlg-foot"><button type="button" data-ppask="stay">Turpināt rediģēt</button><span class="grow"></span><button type="button" class="danger" data-ppask="drop">Atmest izmaiņas</button><button type="button" class="mainbtn" data-ppask="save">Saglabāt un pāriet</button></footer>`;
+    d.onclick = e => {
+      const b = e.target.closest('[data-ppask]'); if (!b) return;
+      d.close();
+      if (b.dataset.ppask === 'drop') return openPerson(pid);
+      if (b.dataset.ppask === 'save') { pendingSwitch = pid; form.requestSubmit(); if (pendingSwitch) { pendingSwitch = null; paintPick(); } return; }   // ja saglabāt neizdevās (pārbaudes) — paliek šī persona
+      paintPick();
+    };
+    d.oncancel = () => setTimeout(paintPick);
+    d.showModal();
+  }
+  form.addEventListener('change', e => { if (e.target.id === 'personPick') { e.stopPropagation(); switchTo(e.target.value); } }, true);
+  A.ppStep = d => { const xs = pickList(), i = xs.findIndex(p => p.id === editing), n = xs[i + Number(d)]; if (n) switchTo(n.id); };
   function openPerson(pid, sec) {
     editing = pid || null; const p = pid ? D.person(pid) : null;
     U.$('personTitle').textContent = p ? 'Rediģēt: ' + U.full(p) : 'Jauna persona';
@@ -3045,7 +3079,9 @@ window.CP = window.CP || {};
     if (!p) form.elements.joined.value = U.iso();
     U.qsa('.pkdate', form).forEach(x => x.remove()); delete form.dataset.pkBirthAsked;
     ui.syncPkBirth(form);
-    U.$('personDialog').showModal();
+    if (!U.$('personDialog').open) U.$('personDialog').showModal();
+    paintPick(); snap = ''; setTimeout(() => { snap = formState(); }, 0);
+    U.qs('#personDialog .dlg-body')?.scrollTo?.(0, 0);
     const target = sec ? U.$('pf_sec_' + sec) : null;
     (target || form).scrollIntoView?.({ block: 'start' });
     setTimeout(() => (target?.querySelector('input,select,textarea') || form.elements.first).focus(), 30);
@@ -3078,6 +3114,8 @@ window.CP = window.CP || {};
       if (dup.length && !confirm(`Iespējams dublikāts: ${dup.map(U.full).join(', ')}.\n\nVienalga izveidot jaunu personu?`)) return;
     }
     savePerson(o, editing, 'update');
+    const next = pendingSwitch; pendingSwitch = null;
+    if (next) { CP.store.changed(); ui.toast('Izmaiņas saglabātas', 'ok'); openPerson(next); return; }
     U.$('personDialog').close(); CP.store.changed();
     if (editing) ui.toast('Izmaiņas saglabātas', 'ok');
     else if (D.contacts(D.person(S.selected)).some(c => U.normPhone(c.phone))) ui.toast('Persona pievienota.', 'ok', 9000, { label: '📇 Saglabāt kontaktos', act: 'vcard', arg: S.selected });
@@ -6124,6 +6162,9 @@ window.CP = window.CP || {};
      Sīkus labojumus un atkārtotus tās pašas lietas labojumus NEraksta atsevišķi — papildina esošo
      bloku (palielina v) vai neraksta vispār. Tehniskās detaļas — tikai CHANGELOG.md. */
   const ALL = [
+    { v: '1.63.0', date: '2026-11-30', title: 'Rediģēšanas logā — citas personas izvēle', items: [
+      'Personas rediģēšanas logā augšā ir **personu izvēlne** un bultas ‹ ›, lai pārietu uz nākamo personu, neaizverot logu. Ja ir **nesaglabātas izmaiņas**, rīks jautā: **saglabāt un pāriet**, **atmest izmaiņas** vai **turpināt rediģēt**.'
+    ] },
     { v: '1.62.1', from: '1.61.0', date: '2026-11-30', title: 'Uzdevumi un brīdinājumi pa blokiem', items: [
       'Lapa **“Uzdevumi un brīdinājumi”** sakārtota trīs daļās. **Uzdevumi** — kas jāizdara: tavi uzdevumi, **jāpievieno trūkstošie dokumenti** (līgums, izziņa…), jāievada dati (grupa, tālrunis), reģistrācija (DVS, arhīvs, e-klase, ziņapmaiņa), MTL lapas un apliecības. **Brīdinājumi** — termiņi: dokumentu derīgums, apmeklējums, ekipējuma atdošana, 18/21 gadi, glabāšana. **Informācija** — dzimšanas dienas un atgādinājumi. Kastes vienādā augstumā bez tukšām vietām.',
       'Sānjoslas un pārskata skaitlis = uzdevumi + brīdinājumi; informācija netiek skaitīta (paskaidrojums, turot peli virs pogas). Tāpat sadalīts arī **paziņojumu logs**, kas atveras, atverot rīku.'
