@@ -1,5 +1,8 @@
 # Izmaiņu vēsture
 
+## 1.64.0 — 2026-11-30 (testa kanālā)
+- Apmeklējums → cilne **Periods** (`attendance.js`: `period`, `perData`, `perRange`; stāvoklis `S.att.per`): grupa vai visa vienība; periods — mācību gads, 1./2. pusgads, šis mēnesis, izvēlēti mācību gada mēneši (vairāki), datumi no–līdz; veids — viss / nodarbības / pasākumi. Personai: nodarbības bija (+, k) / atzīmētās, %, nebija (n, a — a atsevišķi), slimības dēļ (s, neskaitās); pasākumi — piedalījās / pasākumi personas grupai vai visai vienībai; mēnešu kolonnas (nodarbību % un ★ pasākumi). Nodarbības — līdz šodienai; personai skaitās savas grupas un visas vienības nodarbības. `A.perCsv` (CSV ar `;` un BOM Excel), `A.perPrint` (drukas logs).
+
 ## 1.63.1 — 2026-11-30
 - Labots (attendance.js): “Visa vienība” mēneša tabulā nerādīja grupās ievadītās atzīmes (tabula lasīja tikai `group: '*'` nodarbības). Tagad rūtiņa = `pCell(pid, skats, datums)`: personas grupas nodarbība → visas vienības nodarbība → pasākums; vienības skatā kolonnās ir visu grupu nodarbību datumi, mēneša % pēc personas grupas, “Klātesošie” — pa personām. Ievade vienības skatā raksta personas grupas nodarbībā (ne jaunā `*` nodarbībā). Arī grupas skatā tagad redzamas visas vienības nodarbības atzīmes. PDF “Ar atzīmēm” — tāpat.
 

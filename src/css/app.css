@@ -1004,3 +1004,8 @@ dialog.cmdk{width:min(720px,calc(100vw - 32px));max-height:min(640px,calc(100vh 
 .pp-wrap select{max-width:min(340px,45vw);padding:6px 10px;font-size:14px}
 .pp-wrap .ghost{font-size:18px;line-height:1;padding:4px 10px}
 @media (max-width:640px){#personDialog .dlg-head{flex-wrap:wrap}.pp-wrap{order:3;width:100%;margin-left:0}.pp-wrap select{max-width:none;flex:1}}
+/* Apmeklējums — periods */
+.per-bar{flex-wrap:wrap;gap:8px}
+.per-months{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.per-months .wd{cursor:pointer;min-width:58px;text-align:center}
+.per-table th.num,.per-table td.num{text-align:center;white-space:nowrap}

@@ -11,7 +11,7 @@ window.CP = window.CP || {};
 (function (CP) {
   'use strict';
 
-  CP.VERSION = '1.63.1';
+  CP.VERSION = '1.64.0';
   /** “Ziņot” sūtīšanas adrese: izstrādātāja Google Apps Script tīmekļa lietotne (…/exec). Tukša → tikai “Saglabāt failā”. */
   CP.FEEDBACK_URL = 'https://script.google.com/macros/s/AKfycbyzvkwL6wk-0agFYpD2fqAy8JQdNUjpDyk31xEvqCkmh5HJAKeUVbWnVp_psljGpCUr/exec';
   /* Lietošanas analītika (docs/ANALYTICS.md): Apps Script tīmekļa lietotnes adrese (…/exec). Tukša = nekas netiek sūtīts.
@@ -6162,6 +6162,9 @@ window.CP = window.CP || {};
      Sīkus labojumus un atkārtotus tās pašas lietas labojumus NEraksta atsevišķi — papildina esošo
      bloku (palielina v) vai neraksta vispār. Tehniskās detaļas — tikai CHANGELOG.md. */
   const ALL = [
+    { v: '1.64.0', date: '2026-11-30', title: 'Perioda apmeklējums', items: [
+      'Apmeklējumā jauna cilne **“Periods”**: apmeklējums par **mācību gadu, pusgadu, šo mēnesi, izvēlētiem mēnešiem** vai **datumiem no–līdz** — grupai vai visai vienībai; **nodarbības**, **pasākumi** vai **viss**. Katrai personai: bija / no cik, %, nebija, slimības dēļ, pasākumi un pa mēnešiem. Lejupielāde Excel (CSV) un drukāšana.'
+    ] },
     { v: '1.63.1', from: '1.63.0', date: '2026-11-30', title: 'Rediģēšanas logā — citas personas izvēle', items: [
       'Personas rediģēšanas logā augšā ir **personu izvēlne** un bultas ‹ ›, lai pārietu uz nākamo personu, neaizverot logu. Ja ir **nesaglabātas izmaiņas**, rīks jautā: **saglabāt un pāriet**, **atmest izmaiņas** vai **turpināt rediģēt**.',
       'Labots: apmeklējuma tabulā skatā **“Visa vienība”** tagad redzamas atzīmes, kas ievadītas, izvēloties grupu (katrai personai — no viņa grupas nodarbības); atzīmes, ko ievada vienības skatā, saglabājas personas grupas nodarbībā.'
@@ -10946,12 +10949,96 @@ s.innerHTML='<span class=ok>✓ Atjaunoti '+ok+' faili'+(bad?'</span> <span clas
       const v = view(), groups = D.groups();
       if (!v.group || (v.group !== '*' && !groups.includes(v.group))) v.group = groups[0] || '*';
       const tab = (k, l, i) => `<button role="tab" data-act="attTab" data-arg="${k}" class="${v.tab === k ? 'active' : ''}">${ic(i)}${l}</button>`;
-      const body = v.tab === 'journal' ? journal(v) : v.tab === 'events' ? eventsTab(v) : v.tab === 'stats' ? stats(v) : v.tab === 'quals' ? quals(v) : grid(v);
+      const body = v.tab === 'period' ? period(v) : v.tab === 'journal' ? journal(v) : v.tab === 'events' ? eventsTab(v) : v.tab === 'stats' ? stats(v) : v.tab === 'quals' ? quals(v) : grid(v);
       return `<div class="page">${ui.pageHead('Apmeklējums', 'Nodarbību žurnāls, mēneša veidlapa, rādītāji un kvalifikācijas', `<button class="mainbtn" data-act="sessNew">${ic('plus', '＋')} Nodarbība</button><button class="mainbtn" data-act="attEvNew">${ic('plus', '＋')} Pasākums</button>`)}
-        <nav class="tabs" role="tablist">${tab('grid', 'Mēneša tabula', 'calendar')}${tab('journal', 'Žurnāls', 'list')}${tab('events', 'Pasākumi', 'flag')}${tab('stats', 'Rādītāji', 'chart')}${tab('quals', 'Kvalifikācijas un dalība', 'award')}</nav>${body}</div>`;
+        <nav class="tabs" role="tablist">${tab('grid', 'Mēneša tabula', 'calendar')}${tab('journal', 'Žurnāls', 'list')}${tab('events', 'Pasākumi', 'flag')}${tab('period', 'Periods', 'calendar')}${tab('stats', 'Rādītāji', 'chart')}${tab('quals', 'Kvalifikācijas un dalība', 'award')}</nav>${body}</div>`;
     }
   };
   A.attTab = k => { view().tab = k; CP.render(); };
+
+  /* ================== Perioda apmeklējums ==================
+     Jebkuram periodam: mācību gads, pusgadi, izvēlēti mēneši vai datumi no–līdz; nodarbības, pasākumi vai viss.
+     Katrai personai: nodarbības (bija / no cik atzīmētām, %), pasākumi (piedalījās), pa mēnešiem; CSV (Excel) un drukāšana. */
+  const MON_SH = ['jan', 'feb', 'mar', 'apr', 'mai', 'jūn', 'jūl', 'aug', 'sep', 'okt', 'nov', 'dec'];
+  const perState = v => (v.per = v.per || { g: v.group || '*', preset: 'year', from: '', to: '', months: [], kind: 'all' });
+  function perRange(P) {
+    const [ys, ye] = U.yearSpan(D.activeYear()), y1 = ys.slice(0, 4), y2 = ye.slice(0, 4), today = U.iso();
+    if (P.preset === 'month') { const m = today.slice(0, 7); return { from: m + '-01', to: monthDates(m).at(-1) }; }
+    if (P.preset === 'h1') return { from: ys, to: `${y1}-12-31` };
+    if (P.preset === 'h2') return { from: `${y2}-01-01`, to: ye };
+    if (P.preset === 'custom') return { from: P.from || ys, to: P.to || ye };
+    if (P.preset === 'months') { const ms = (P.months || []).slice().sort(); return ms.length ? { from: ms[0] + '-01', to: monthDates(ms.at(-1)).at(-1), months: ms } : { from: ys, to: ye, months: [] }; }
+    return { from: ys, to: ye };
+  }
+  const yearMonths = () => { const [ys] = U.yearSpan(D.activeYear()), out = []; let m = ys.slice(0, 7); for (let i = 0; i < 12; i++) { out.push(m); m = shiftMonth(m, 1); } return out; };
+  function perData(v) {
+    const P = perState(v), R = perRange(P), inR = d => d >= R.from && d <= R.to && (!R.months || !R.months.length || R.months.includes(d.slice(0, 7)));
+    const ppl = roster(P.g), today = U.iso();
+    const lessons = sessions().filter(s => isLesson(s) && inR(s.date) && s.date <= today);
+    const evs = events().filter(e => inR(e.date));
+    const months = [...new Set([...lessons, ...evs].map(s => s.date.slice(0, 7)))].sort();
+    const rows = ppl.map(p => {
+      const pg = D.groupOf(p) || '*', mine = lessons.filter(s => s.group === pg || s.group === '*'), r = rateOf(p.id, mine);
+      const myEv = evs.filter(e => e.group === '*' || e.group === pg), went = myEv.filter(e => PRESENT.has(e.att?.[p.id] || ''));
+      const byM = Object.fromEntries(months.map(m => { const ls = mine.filter(s => s.date.startsWith(m)), rr = rateOf(p.id, ls); return [m, { pct: rr.pct, n: rr.present, of: rr.present + rr.absent, ev: went.filter(e => e.date.startsWith(m)).length }]; }));
+      return { p, g: D.groupOf(p), r, ev: went, evN: myEv.length, byM };
+    });
+    return { P, R, ppl, lessons, evs, months, rows };
+  }
+  function period(v) {
+    const { P, R, lessons, evs, months, rows } = perData(v), K = P.kind;
+    const opt = (val, l, cur) => `<option value="${val}" ${val === cur ? 'selected' : ''}>${l}</option>`;
+    const presets = [['year', 'Mācību gads'], ['h1', '1. pusgads (sep–dec)'], ['h2', '2. pusgads (jan–aug)'], ['month', 'Šis mēnesis'], ['months', 'Izvēlēti mēneši'], ['custom', 'Datumi no–līdz']];
+    const ym = yearMonths();
+    const tot = (() => { let pr = 0, ab = 0; for (const x of rows) { pr += x.r.present; ab += x.r.absent; } return pr + ab ? Math.round(pr / (pr + ab) * 100) : null; })();
+    const mHead = months.map(m => `<th class="num" title="${esc(MON[Number(m.slice(5)) - 1])} ${m.slice(0, 4)}">${MON_SH[Number(m.slice(5)) - 1]}</th>`).join('');
+    const mCell = x => months.map(m => { const c = x.byM[m]; return `<td class="num">${K === 'events' ? (c.ev || '<span class="muted">—</span>') : `${pctTag(c.pct)}${K === 'all' && c.ev ? `<small class="muted"> +${c.ev}★</small>` : ''}`}</td>`; }).join('');
+    return `<section class="card"><div class="att-bar per-bar">
+        <select id="perG"><option value="*" ${P.g === '*' ? 'selected' : ''}>Visa vienība</option>${D.groups().map(g => opt(esc(g), esc(g), P.g)).join('')}</select>
+        <select id="perPreset">${presets.map(([k, l]) => opt(k, l, P.preset)).join('')}</select>
+        ${P.preset === 'custom' ? `<label class="small">no <input type="date" id="perFrom" value="${esc(R.from)}"></label><label class="small">līdz <input type="date" id="perTo" value="${esc(R.to)}"></label>` : ''}
+        <span class="seg">${[['all', 'Viss'], ['lessons', 'Nodarbības'], ['events', 'Pasākumi']].map(([k, l]) => `<button class="sm ${K === k ? 'on' : ''}" data-act="perKind" data-arg="${k}">${l}</button>`).join('')}</span>
+        <span class="grow"></span><button class="sm" data-act="perCsv">${ic('download', '⬇')} Excel (CSV)</button><button class="sm" data-act="perPrint">${ic('file', '🖨')} Drukāt</button></div>
+      ${P.preset === 'months' ? `<div class="per-months">${ym.map(m => `<label class="wd ${(P.months || []).includes(m) ? 'on' : ''}"><input type="checkbox" data-perm="${m}" ${(P.months || []).includes(m) ? 'checked' : ''} hidden>${MON_SH[Number(m.slice(5)) - 1]} ${m.slice(2, 4)}</label>`).join('')}</div>` : ''}
+      <p class="small muted" style="margin:6px 0">Periods: <b>${esc(U.fmtDate(R.from))} – ${esc(U.fmtDate(R.to))}</b>${R.months?.length ? ' · mēneši: ' + R.months.map(m => MON_SH[Number(m.slice(5)) - 1]).join(', ') : ''} · nodarbības līdz šodienai: <b>${lessons.length}</b> · pasākumi: <b>${evs.length}</b>${K !== 'events' ? ` · vidējais apmeklējums: ${pctTag(tot)}` : ''}</p>
+      ${rows.length ? `<div class="att-wrap"><table class="table per-table"><thead><tr><th>N.p.k.</th><th>Vārds, uzvārds</th>${P.g === '*' ? '<th>Grupa</th>' : ''}
+          ${K !== 'events' ? '<th class="num" title="Bija (+ un k) / atzīmētās nodarbības">Nodarbības</th><th class="num">%</th><th class="num" title="n un a">Nebija</th><th class="num" title="Slimības dēļ — neskaitās">Slim.</th>' : ''}
+          ${K !== 'lessons' ? '<th class="num" title="Piedalījās / pasākumi viņa grupai">Pasākumi</th>' : ''}${months.length > 1 ? mHead : ''}</tr></thead><tbody>
+        ${rows.map((x, i) => `<tr><td>${i + 1}.</td><td><a href="#" data-person="${x.p.id}">${esc(U.sortName(x.p))}</a></td>${P.g === '*' ? `<td>${esc(x.g || '—')}</td>` : ''}
+          ${K !== 'events' ? `<td class="num">${x.r.present}/${x.r.present + x.r.absent}</td><td class="num">${pctTag(x.r.pct)}</td><td class="num">${x.r.absent || ''}${x.r.justified ? ` <small class="muted">(${x.r.justified} a)</small>` : ''}</td><td class="num">${x.r.excused || ''}</td>` : ''}
+          ${K !== 'lessons' ? `<td class="num" title="${esc(x.ev.map(e => `${U.fmtDate(e.date)} ${e.type}: ${e.topic || ''}`).join('\n'))}">${x.ev.length}/${x.evN}</td>` : ''}${months.length > 1 ? mCell(x) : ''}</tr>`).join('')}
+        </tbody></table></div>` : ui.empty('Nav personu.')}
+      <p class="small muted">Nodarbības: bija = + un k; “no cik” = atzīmētās nodarbības (+, k, n, a); slimības dēļ (s) un neatzīmētās neskaitās. Pasākumi: piedalījās / pasākumi, kas attiecas uz personas grupu vai visu vienību.${months.length > 1 && K === 'all' ? ' Mēnešu kolonnās — nodarbību %, ★ — pasākumi.' : ''}</p></section>`;
+  }
+  A.perKind = k => { perState(view()).kind = k; CP.render(); };
+  CP.changeHandlers.push(e => {
+    const t = e.target, v = view(); if (!v.per && !/^per/.test(t.id || '') && !t.dataset?.perm) return false;
+    const P = perState(v);
+    if (t.id === 'perG') { P.g = t.value; CP.render(); return true; }
+    if (t.id === 'perPreset') { P.preset = t.value; if (t.value === 'months' && !P.months.length) P.months = [U.iso().slice(0, 7)]; if (t.value === 'custom') { const r = perRange({ preset: 'year' }); P.from = P.from || r.from; P.to = P.to || U.iso(); } CP.render(); return true; }
+    if (t.id === 'perFrom') { P.from = t.value; CP.render(); return true; }
+    if (t.id === 'perTo') { P.to = t.value; CP.render(); return true; }
+    if (t.dataset?.perm) { const m = t.dataset.perm, set = new Set(P.months); t.checked ? set.add(m) : set.delete(m); P.months = [...set].sort(); CP.render(); return true; }
+    return false;
+  });
+  function perTable(v) {
+    const { P, R, months, rows } = perData(v), K = P.kind;
+    const head = ['N.p.k.', 'Vārds, uzvārds', ...(P.g === '*' ? ['Grupa'] : []), ...(K !== 'events' ? ['Bija', 'No cik', '%', 'Nebija', 'Slimības dēļ'] : []), ...(K !== 'lessons' ? ['Pasākumi (piedalījās)', 'Pasākumi (kopā)'] : []), ...(months.length > 1 ? months.map(m => `${MON_SH[Number(m.slice(5)) - 1]} ${m.slice(0, 4)}${K === 'events' ? ' (pasākumi)' : ' %'}`) : [])];
+    const body = rows.map((x, i) => [i + 1, U.sortName(x.p), ...(P.g === '*' ? [x.g || ''] : []), ...(K !== 'events' ? [x.r.present, x.r.present + x.r.absent, x.r.pct ?? '', x.r.absent, x.r.excused] : []), ...(K !== 'lessons' ? [x.ev.length, x.evN] : []), ...(months.length > 1 ? months.map(m => K === 'events' ? x.byM[m].ev : (x.byM[m].pct ?? '')) : [])]);
+    return { P, R, head, body };
+  }
+  A.perCsv = () => {
+    const { P, R, head, body } = perTable(view()), q = x => { const t = String(x ?? ''); return /[";\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
+    const csv = '﻿' + [head, ...body].map(r => r.map(q).join(';')).join('\r\n');
+    U.download(new Blob([csv], { type: 'text/csv;charset=utf-8' }), `Apmeklejums_${P.g === '*' ? 'vieniba' : P.g.replace(/[\\/:*?"<>|]/g, '_')}_${R.from}_${R.to}.csv`);
+  };
+  A.perPrint = () => {
+    const { P, R, head, body } = perTable(view());
+    const w = window.open('', '_blank'); if (!w) return ui.toast('Pārlūks neļāva atvērt drukas logu', 'warn');
+    w.document.write(`<!doctype html><meta charset="utf-8"><title>Apmeklējums</title><style>body{font:12px system-ui,sans-serif;margin:16mm}table{border-collapse:collapse;width:100%}th,td{border:1px solid #999;padding:3px 5px;text-align:left}th{background:#eee}td:not(:nth-child(2)):not(:nth-child(3)){text-align:center}</style>
+      <h2>Apmeklējums — ${esc(P.g === '*' ? 'visa vienība' : P.g)}</h2><p>${esc(U.fmtDate(R.from))} – ${esc(U.fmtDate(R.to))}</p><table><thead><tr>${head.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${body.map(r => `<tr>${r.map(c => `<td>${esc(String(c))}</td>`).join('')}</tr>`).join('')}</tbody></table>`);
+    w.document.close(); w.focus(); setTimeout(() => w.print(), 200);
+  };
   const groupSel = (v, id = 'attGroup', withAll = true) => `<select id="${id}">${withAll ? `<option value="*" ${v === '*' ? 'selected' : ''}>Visa vienība</option>` : ''}${D.groups().map(g => `<option ${g === v ? 'selected' : ''}>${esc(g)}</option>`).join('')}</select>`;
   function gridDates(v) {
     const all = monthDates(v.month), days = daysOf(v.group);

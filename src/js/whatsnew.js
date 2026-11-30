@@ -13,6 +13,9 @@
      Sīkus labojumus un atkārtotus tās pašas lietas labojumus NEraksta atsevišķi — papildina esošo
      bloku (palielina v) vai neraksta vispār. Tehniskās detaļas — tikai CHANGELOG.md. */
   const ALL = [
+    { v: '1.64.0', date: '2026-11-30', title: 'Perioda apmeklējums', items: [
+      'Apmeklējumā jauna cilne **“Periods”**: apmeklējums par **mācību gadu, pusgadu, šo mēnesi, izvēlētiem mēnešiem** vai **datumiem no–līdz** — grupai vai visai vienībai; **nodarbības**, **pasākumi** vai **viss**. Katrai personai: bija / no cik, %, nebija, slimības dēļ, pasākumi un pa mēnešiem. Lejupielāde Excel (CSV) un drukāšana.'
+    ] },
     { v: '1.63.1', from: '1.63.0', date: '2026-11-30', title: 'Rediģēšanas logā — citas personas izvēle', items: [
       'Personas rediģēšanas logā augšā ir **personu izvēlne** un bultas ‹ ›, lai pārietu uz nākamo personu, neaizverot logu. Ja ir **nesaglabātas izmaiņas**, rīks jautā: **saglabāt un pāriet**, **atmest izmaiņas** vai **turpināt rediģēt**.',
       'Labots: apmeklējuma tabulā skatā **“Visa vienība”** tagad redzamas atzīmes, kas ievadītas, izvēloties grupu (katrai personai — no viņa grupas nodarbības); atzīmes, ko ievada vienības skatā, saglabājas personas grupas nodarbībā.'
