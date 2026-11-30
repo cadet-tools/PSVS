@@ -13,9 +13,9 @@
      Sīkus labojumus un atkārtotus tās pašas lietas labojumus NEraksta atsevišķi — papildina esošo
      bloku (palielina v) vai neraksta vispār. Tehniskās detaļas — tikai CHANGELOG.md. */
   const ALL = [
-    { v: '1.62.0', from: '1.61.0', date: '2026-11-30', title: 'Uzdevumi un brīdinājumi pa blokiem', items: [
+    { v: '1.62.1', from: '1.61.0', date: '2026-11-30', title: 'Uzdevumi un brīdinājumi pa blokiem', items: [
       'Lapa **“Uzdevumi un brīdinājumi”** sakārtota trīs daļās. **Uzdevumi** — kas jāizdara: tavi uzdevumi, **jāpievieno trūkstošie dokumenti** (līgums, izziņa…), jāievada dati (grupa, tālrunis), reģistrācija (DVS, arhīvs, e-klase, ziņapmaiņa), MTL lapas un apliecības. **Brīdinājumi** — termiņi: dokumentu derīgums, apmeklējums, ekipējuma atdošana, 18/21 gadi, glabāšana. **Informācija** — dzimšanas dienas un atgādinājumi. Kastes vienādā augstumā bez tukšām vietām.',
-      'Sānjoslas un pārskata skaitlis = uzdevumi + brīdinājumi; informācija netiek skaitīta (paskaidrojums, turot peli virs pogas).'
+      'Sānjoslas un pārskata skaitlis = uzdevumi + brīdinājumi; informācija netiek skaitīta (paskaidrojums, turot peli virs pogas). Tāpat sadalīts arī **paziņojumu logs**, kas atveras, atverot rīku.'
     ] },
     { v: '1.60.1', from: '1.60.0', date: '2026-11-30', title: 'Vienošanās par līguma izbeigšanu', items: [
       'Jauna oficiālā veidlapa **“Vienošanās par līguma izbeigšanu”** (ar jaunieti vai likumisko pārstāvi): Veidlapas → “＋ Līguma izbeigšana” vai kartītē “Līgums” → “Izbeigt līgumu”. Rīks aizpilda datus no kartītes un līguma; sagatavojot Word failu, **līgums tiek atzīmēts kā izbeigts un persona pārvietota uz arhīvu** (dokumenti, ekipējums un vecāku dati paliek). Izbeigt var arī **ieskenētu (pievienotu) līgumu** — numurs un datums tiek ņemti no dokumenta.'

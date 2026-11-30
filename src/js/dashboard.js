@@ -26,6 +26,29 @@
   };
   const missingAlerts = () => D.peopleInYear().filter(D.isCurrent).map(p => ({ p, m: D.missingDocs(p) })).filter(x => x.m.length)
     .map(({ p, m }) => ({ kind: 'missing', personId: p.id, sev: 1, msg: `${U.full(p)}: jāpievieno — ${m.join(', ')}`, when: '', goTab: 'docs' }));
+  /* Bloki pa veidiem katrā daļā — kopīgi lapai “Uzdevumi un brīdinājumi” un sākuma paziņojumu logam */
+  const has = (...k) => x => k.includes(x.kind);
+  const G = {
+    todo: [
+      ['t-own', 'Mani uzdevumi', 'task', 'red', has('task')],
+      ['t-docs', 'Jāpievieno dokumenti', 'fileAlert', 'amber', has('missing', 'document')],
+      ['t-reg', 'Reģistrācija, arhīvs un ziņapmaiņa', 'check', 'blue', has('registry')],
+      ['t-data', 'Jāievada vai jāizlabo dati', 'users', 'violet', has('group', 'phone', 'quality')],
+      ['t-eq', 'MTL lapas un apliecības', 'backpack', 'olive', has('mtl', 'idcard')],
+    ],
+    warn: [
+      ['w-docs', 'Dokumentu un apliecību derīgums', 'fileAlert', 'amber', has('document', 'idcard')],
+      ['w-att', 'Apmeklējums', 'calendar', 'red', has('attendance')],
+      ['w-eq', 'Ekipējuma atdošana', 'backpack', 'olive', has('equipment')],
+      ['w-age', 'Vecums: 18 un 21 gads', 'adult', 'blue', has('adult18', 'age21', 'adult')],
+      ['w-sys', 'Glabāšana un rezerves kopijas', 'shield', 'violet', has('retention', 'backup', 'drive')],
+    ],
+    info: [
+      ['i-bday', 'Dzimšanas dienas', 'cake', 'blue', has('birthday')],
+    ],
+  };
+  const blocksOf = (xs, defs, pre) => { const used = new Set(), out = defs.map(([id, t, icon, tone, f]) => { const ys = xs.filter(x => !used.has(x) && f(x)); ys.forEach(x => used.add(x)); return { id, t, icon, tone, xs: ys }; }); const rest = xs.filter(x => !used.has(x)); if (rest.length) out.push({ id: pre + 'other', t: pre === 'i-' ? 'Atgādinājumi' : 'Citi', icon: 'bell', tone: 'amber', xs: rest }); return out.filter(b => b.xs.length); };
+  CP.alertBlocks = (sp, later = []) => ({ todo: blocksOf([...sp.tasks, ...later], G.todo, 't-'), warn: blocksOf(sp.warns, G.warn, 'w-'), info: blocksOf(sp.info, G.info, 'i-') });
   CP.alertSplit = (al = D.alerts()) => {
     const all = [...missingAlerts(), ...al], out = { todo: [], warn: [], info: [] };
     for (const a of all) out[typeOf(a)].push(a);
@@ -95,19 +118,29 @@
     }
     // 18 / 21 gadu brīdinājumi uznirstošajā logā — ne vairāk kā 3 reizes katram (kartītē un Uzdevumos paliek, līdz atrisināts)
     let seenN = {}; try { seenN = JSON.parse(localStorage.getItem('cp-notice-count') || '{}') || {}; } catch (e) { seenN = {}; }
-    const al = D.alerts().filter(a => !a.quiet && (!a.nkey || (seenN[a.nkey] || 0) < 3)), urgent = al.filter(a => a.sev >= 1), soon = al.filter(a => a.sev === 0);
+    const al = D.alerts().filter(a => !a.quiet && (!a.nkey || (seenN[a.nkey] || 0) < 3)), sp = CP.alertSplit(al), urgent = [...sp.tasks, ...sp.warns], soon = sp.info;
     const shownKeys = al.filter(a => a.nkey).map(a => a.nkey);
     try { await CP.store.idbSet(key, today); } catch (e) { /* tikai ērtībai */ }
     if (!ages.length && !urgent.length && !soon.length) return;
-    const row = a => `<div class="row alert ${SEV[a.sev]}"><span class="al-ic">${ICON[a.kind] || '•'}</span><div class="grow">${esc(a.msg)}${a.when ? `<small class="muted"> · ${U.fmtDate(a.when)}</small>` : ''}</div>${a.personId ? `<button class="sm" data-person="${a.personId}" data-close="noticeDialog" data-goto="${a.kind === 'mtl' ? 'equipment' : a.kind === 'document' ? 'docs' : 'overview'}">Atvērt</button>` : ''}${a.page ? `<button class="sm" data-page="${a.page}" data-close="noticeDialog">Pārskatīt</button>` : ''}${a.act ? `<button class="sm" data-act="${esc(a.act)}" data-arg="${esc(a.arg || '')}">${esc(a.actLabel || 'Atvērt')}</button>` : ''}</div>`;
+    const row = a => `<div class="row alert ${SEV[a.sev]}"><span class="al-ic">${ICON[a.kind] || '•'}</span><div class="grow">${esc(a.msg)}${a.when ? `<small class="muted"> · ${U.fmtDate(a.when)}</small>` : ''}</div>${a.personId ? `<button class="sm" data-person="${a.personId}" data-close="noticeDialog" data-goto="${a.kind === 'mtl' ? 'equipment' : (a.kind === 'document' || a.kind === 'missing') ? 'docs' : 'overview'}">${a.kind === 'missing' ? 'Pievienot' : 'Atvērt'}</button>` : ''}${a.page ? `<button class="sm" data-page="${a.page}" data-close="noticeDialog">Pārskatīt</button>` : ''}${a.act ? `<button class="sm" data-act="${esc(a.act)}" data-arg="${esc(a.arg || '')}">${esc(a.actLabel || 'Atvērt')}</button>` : ''}</div>`;
     U.$('noticeBody').innerHTML =
       (ages.length ? `<h4 style="margin-top:0">🎂 Vecuma izmaiņas kopš ${U.fmtDate(last)}</h4>${ages.map(x => `<div class="row"><div class="grow"><b>${esc(U.full(x.p))}</b> — tagad <b>${x.age} g.</b>${x.age === 18 ? ' <span class="pill warn">pilngadīgs — jānoslēdz jauns līgums ar jaunsargu (vecāku dati kartītē paliek)</span>' : ''}</div><button class="sm" data-person="${x.p.id}" data-close="noticeDialog">Atvērt</button></div>`).join('')}` : '')
-      + (urgent.length ? `<h4>⚠ Jāpievērš uzmanība (${urgent.length})</h4>${urgent.slice(0, 25).map(row).join('')}${urgent.length > 25 ? `<p class="muted small">… un vēl ${urgent.length - 25}</p>` : ''}` : '')
-      + (soon.length ? `<h4>📅 Drīzumā</h4>${soon.slice(0, 15).map(row).join('')}` : '');
+      + (() => {
+        // tāpat kā lapā: Uzdevumi · Brīdinājumi · Informācija, katrā bloki pa veidiem (atverami)
+        const B = CP.alertBlocks(sp), N = 6;
+        const part = (key, title, sub, xs, bs, open) => !xs.length ? '' : `<h4 class="nt-part">${title} <span class="al-count">${xs.length}</span> <small class="muted">${sub}</small></h4>
+          ${bs.map((b, i) => { const ys = b.xs.slice().sort((p, q) => (q.sev || 0) - (p.sev || 0)), bad = ys.filter(x => x.sev > 1).length;
+            return `<details class="nt-blk al-block" data-tone="${b.tone}" ${open && (i === 0 || bad) ? 'open' : ''}><summary><span class="al-hic">${CP.ic(b.icon)}</span><span class="grow">${esc(b.t)}</span>${bad ? `<span class="tag red">${bad} steidzami</span>` : ''}<span class="al-count">${ys.length}</span></summary>
+              ${ys.slice(0, N).map(row).join('')}${ys.length > N ? `<p class="small"><a href="#" data-act="noticeAlerts" data-arg="al-${b.id}">… un vēl ${ys.length - N} — skatīt visus →</a></p>` : ''}</details>`; }).join('')}`;
+        return `<div class="nt-sum small muted">${sp.tasks.length} uzdevumi · ${sp.warns.length} brīdinājumi${sp.info.length ? ` · ${sp.info.length} informācijai` : ''}</div>`
+          + part('todo', '☑ Uzdevumi', 'jāizdara', sp.tasks, B.todo, true)
+          + part('warn', '⚠ Brīdinājumi', 'termiņš tuvojas vai pagājis', sp.warns, B.warn, true)
+          + part('info', 'ℹ Informācija', 'zināšanai', sp.info, B.info, false);
+      })();
     U.$('noticeDialog').showModal();
     if (shownKeys.length) { for (const k of shownKeys) seenN[k] = (seenN[k] || 0) + 1; try { localStorage.setItem('cp-notice-count', JSON.stringify(seenN)); } catch (e) { } }
   };
-  A.noticeAlerts = () => { U.$('noticeDialog').close(); ui.go('alerts'); };
+  A.noticeAlerts = id => { U.$('noticeDialog').close(); ui.go('alerts'); if (id) setTimeout(() => U.$(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 120); };
 
   A.openList = k => {
     S.list.sel.clear();
@@ -125,33 +158,12 @@
       // Trīs daļas (CP.alertSplit): UZDEVUMI — jāizdara · BRĪDINĀJUMI — termiņi tuvojas vai pagājuši · INFORMĀCIJA — zināšanai.
       // Katrā daļā bloki pa veidiem; kastes režģī ar vienādu augstumu rindā (bez tukšām vietām), garos sarakstos “Rādīt vēl”.
       const sp = CP.alertSplit(al), MAX = 5;
-      const has = (...k) => x => k.includes(x.kind);
-      const G = {
-        todo: [
-          ['t-own', 'Mani uzdevumi', 'task', 'red', has('task')],
-          ['t-docs', 'Jāpievieno dokumenti', 'fileAlert', 'amber', has('missing', 'document')],
-          ['t-reg', 'Reģistrācija, arhīvs un ziņapmaiņa', 'check', 'blue', has('registry')],
-          ['t-data', 'Jāievada vai jāizlabo dati', 'users', 'violet', has('group', 'phone', 'quality')],
-          ['t-eq', 'MTL lapas un apliecības', 'backpack', 'olive', has('mtl', 'idcard')],
-        ],
-        warn: [
-          ['w-docs', 'Dokumentu un apliecību derīgums', 'fileAlert', 'amber', has('document', 'idcard')],
-          ['w-att', 'Apmeklējums', 'calendar', 'red', has('attendance')],
-          ['w-eq', 'Ekipējuma atdošana', 'backpack', 'olive', has('equipment')],
-          ['w-age', 'Vecums: 18 un 21 gads', 'adult', 'blue', has('adult18', 'age21', 'adult')],
-          ['w-sys', 'Glabāšana un rezerves kopijas', 'shield', 'violet', has('retention', 'backup', 'drive')],
-        ],
-        info: [
-          ['i-bday', 'Dzimšanas dienas', 'cake', 'blue', has('birthday')],
-        ],
-      };
-      const blocksOf = (xs, defs, pre) => { const used = new Set(), out = defs.map(([id, t, icon, tone, f]) => { const ys = xs.filter(x => !used.has(x) && f(x)); ys.forEach(x => used.add(x)); return { id, t, icon, tone, xs: ys }; }); const rest = xs.filter(x => !used.has(x)); if (rest.length) out.push({ id: pre + 'other', t: pre === 'i-' ? 'Atgādinājumi' : 'Citi', icon: 'bell', tone: 'amber', xs: rest }); return out.filter(b => b.xs.length); };
       const later = allTasks.map(t => ({ kind: 'task', personId: t.personId, taskId: t.id, sev: 0, msg: `${U.full(D.person(t.personId))}: ${t.text}`, when: t.due, later: true }));
       const card = b => { const xs = b.xs.slice().sort((p, q) => (!!p.later - !!q.later) || (q.sev || 0) - (p.sev || 0)), bad = xs.filter(x => x.sev > 1).length;
         return `<section class="card al-block" id="al-${b.id}" data-tone="${b.tone}"><h3 class="al-head"><span class="al-hic">${CP.ic(b.icon)}</span><span class="grow">${esc(b.t)}</span>
           ${bad ? `<span class="tag red">${bad} steidzami</span>` : ''}<span class="al-count">${xs.length}</span></h3>
           ${xs.slice(0, MAX).map(alertRow).join('')}${xs.length > MAX ? `<details class="al-more"><summary>Rādīt vēl ${xs.length - MAX}</summary>${xs.slice(MAX).map(alertRow).join('')}</details>` : ''}</section>`; };
-      const todoB = blocksOf([...sp.tasks, ...later], G.todo, 't-'), warnB = blocksOf(sp.warns, G.warn, 'w-'), infoB = blocksOf(sp.info, G.info, 'i-');
+      const { todo: todoB, warn: warnB, info: infoB } = CP.alertBlocks(sp, later);
       const badN = [...sp.tasks, ...sp.warns].filter(x => x.sev > 1).length;
       const grid = (bs, empty) => bs.length ? `<div class="al-grid">${bs.map(card).join('')}</div>` : `<p class="muted al-empty">${empty}</p>`;
       const sec = (id, title, sub, n, body) => `<h2 class="al-sec" id="al-${id}">${title} <span class="al-count">${n}</span><small class="muted">${sub}</small></h2>${body}`;

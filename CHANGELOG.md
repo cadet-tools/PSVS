@@ -1,5 +1,8 @@
 # Izmaiņu vēsture
 
+## 1.62.1 — 2026-11-30
+- Sākuma paziņojumu logs (`CP.notices`) sadalīts tāpat kā lapa: Uzdevumi · Brīdinājumi · Informācija, katrā atverami bloki pa veidiem (`CP.alertBlocks` — kopīgs ar lapu); pirmais bloks un bloki ar steidzamiem — atvērti; līdz 6 rindām blokā, “… un vēl N — skatīt visus →” atver lapu pie attiecīgā bloka. Trūkstošajiem dokumentiem poga “Pievienot” (→ Dokumenti).
+
 ## 1.62.0 — 2026-11-30
 - `CP.alertSplit` iedala pēc nozīmes, nevis tikai pēc `sev`: **uzdevumi** — `task`, trūkstošie obligātie dokumenti (jauns `kind: 'missing'`, poga “Pievienot” → cilne Dokumenti), dokumenti “jāiesniedz/nav datuma”, `group`, `phone`, `quality`, `registry`, `mtl`, apliecību darbības; **brīdinājumi** — dokumentu/apliecību derīgums, `attendance`, `equipment`, `adult18`/`age21`, `retention`, `backup`; **informācija** — `sev 0` (dzimšanas dienas, atgādinājumi).
 - Lapā bloki katrā daļā (Mani uzdevumi · Jāpievieno dokumenti · Reģistrācija · Jāievada dati · MTL un apliecības / Derīgums · Apmeklējums · Ekipējuma atdošana · Vecums · Glabāšana / Dzimšanas dienas · Atgādinājumi); režģis `.al-grid` (max 2 kolonnas, vienāds augstums rindā, nepāra pēdējā kaste pa visu platumu), 5 rindas + “Rādīt vēl”. Vēlākie uzdevumi — blokā “Mani uzdevumi”.

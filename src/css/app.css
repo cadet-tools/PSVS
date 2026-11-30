@@ -988,3 +988,13 @@ dialog.cmdk{width:min(720px,calc(100vw - 32px));max-height:min(640px,calc(100vh 
 .al-empty{margin:0 0 6px}
 .al-done{margin-top:18px}
 .al-grid>.card:last-child:nth-child(odd){grid-column:1/-1}
+/* Sākuma paziņojumu logs — daļas un bloki */
+.nt-sum{margin:0 0 6px}
+.nt-part{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:16px 0 8px;font-size:16px}
+.nt-part small{font-weight:400}
+.nt-blk{border:1px solid var(--edge);border-radius:var(--r-sm,10px);padding:4px 12px;margin:0 0 8px;background:var(--panel)}
+.nt-blk>summary{display:flex;align-items:center;gap:10px;cursor:pointer;padding:6px 0;font-weight:600;list-style:none}
+.nt-blk>summary::-webkit-details-marker{display:none}
+.nt-blk>summary::after{content:'▸';color:var(--muted);margin-left:4px}
+.nt-blk[open]>summary::after{content:'▾'}
+.nt-blk .al-hic{width:28px;height:28px;border-radius:8px}
