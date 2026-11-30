@@ -1,5 +1,9 @@
 # Izmaiņu vēsture
 
+## 1.66.0 — 2026-11-30
+- Mēneša tabulā dienu izvēle **Notikušās** · Jaunsardzes dienas · Visas dienas (`dmOf`, `S.att.dm`): “Notikušās” — tikai datumi ar atzīmēm (nodarbības un, režīmā “Viss”, pasākumi); atceltās/pārceltās (tukšās) nodarbības netiek rādītas. Mēneša režīmā pēc noklusējuma — Jaunsardzes dienas (ievadei), garākā periodā — Notikušās.
+- Cilnē Periods un Rādītājos nodarbību skaitā tikai notikušās (ar atzīmēm) nodarbības (`hasMarks`).
+
 ## 1.65.1 — 2026-11-30
 - Mēneša tabula: “Jaunsardzes dienas” rādīja arī citas nedēļas dienas, kurās bija tukšas nodarbības. Tagad — tikai izvēlētās nodarbību dienas + citi datumi, kuros tiešām ir atzīmes (`hasMarks`), + pasākumi (režīmā “Viss”).
 - Mēneša tabulā izvēle **Viss / Nodarbības / Pasākumi** (`S.att.gk`, `gCell`): “Nodarbības” — bez pasākumu kolonnām; “Pasākumi” — tikai pasākumu datumi, rūtiņās dalība, pēdējā kolonna “Piedalījās”. Ievade, tastatūra un PDF izmanto to pašu rūtiņu izvēli.
