@@ -113,6 +113,10 @@
       ['Atver Veidlapas un spied “Nometnes žurnāls”.', page('forms'), '[data-act=formNew][data-arg=camp]'],
       ['Ieraksti datumus no–līdz, vietu, vadītāju; atzīmē dalībniekus un audzinātājus.', null, '[data-act=evPickAll]'],
       ['Spied “PDF”, lai skatītu un drukātu.', null, '[data-act=formPdf], [data-act=formPrint]'] ] },
+    { t: 'Kā izbeigt līgumu (vienošanās par līguma izbeigšanu)?', kw: 'izbeigt lauzt ligums vienosanas izbeigsana izstajas atteikums parvietot arhivs', a: 'Vienošanās par līguma izbeigšanu ir oficiālā Jaunsardzes centra veidlapa. Rīks to aizpilda no kartītes un līguma; sagatavojot Word failu, līgums tiek atzīmēts kā izbeigts un persona pārvietota uz arhīvu (ja atzīmēts).', steps: [
+      pickPerson,
+      ['Kartītes cilnē “Pārskats”, kartītē “Līgums”, spied “Izbeigt līgumu” (vai Veidlapas → “＋ Līguma izbeigšana”).', null, '[data-act=termNew]'],
+      ['Pārbaudi līguma Nr. un datumu, ievadi vienošanās Nr. un datumu. Spied “Priekšskatīt” vai “Sagatavot Word failu”.', null, '#termDialog .dlg-foot .mainbtn'] ] },
     { t: 'Kā izmantot savu Word veidlapu?', kw: 'sava veidlapa word docx veidne atzimes vietturi aizpildit iesniegums', a: 'Savā Word dokumentā ieraksti atzīmes, piem., {Vārds} {Uzvārds} — rīks tās aizpilda katrai personai.', steps: [
       ['Veidlapās spied “⬆ Sava veidlapa” un izvēlies Word (.docx) failu.', page('forms'), '[data-act=tplDocAdd][data-arg=custom]'],
       ['Kādas atzīmes var lietot, redzi pogā “Pieejamās atzīmes”. Atzīmes var ielikt arī rīkā — pie veidnes poga “Rediģēt”.', null, '.tpl-tags-btn'],

@@ -1,5 +1,12 @@
 # Izmaiņu vēsture
 
+## 1.60.0 — 2026-11-30 — vienošanās par līguma izbeigšanu
+- Jaunas oficiālās veidnes `vendor/templates/vienosanas-jaunietis.docx` un `vienosanas-parstavis.docx` — no Jaunsardzes centra veidlapām “Vienošanās par līguma izbeigšanu” (APSTIPRINĀTS ar 15.06.2021. noteikumiem Nr.5-NOT); atzīmes ieliek `src/_buvesana/veidnes_vienosanas.py`, teksts nav mainīts. Bez logo.
+- `src/js/termination.js`: logs `#termDialog` (persona, izbeidzamais līgums no `p.contracts` vai ievadīts, līguma Nr./datums ģenitīvā, “ar ko” akuzatīvā — ieteikums labojams, vienošanās Nr./datums/vieta, instruktora dati no līgumu iestatījumiem, personas un pārstāvja dati). Priekšskatījums un Word fails (kopija personas mapē, ieraksts `p.terminations`).
+- Sagatavojot (ja atzīmēts “Izbeigt līgumu un pārvietot personu uz arhīvu”): līgumam `archived` + `terminated`, persona arhivēta ar `CP.people.archivePerson` (izstāšanās datums = vienošanās datums). Nekas netiek dzēsts.
+- Veidlapās: poga “＋ Līguma izbeigšana”, saraksta ieraksti un filtrs “Izbeigšanas”; kartītē “Līgums” poga “Izbeigt līgumu” un sagatavotās vienošanās; palīgā jautājums “Kā izbeigt līgumu?”.
+- `contracts.js` eksportē palīgfunkcijas `CP.contracts.h`.
+
 ## 2026-10-21 — līguma veidnes no JAUNAS_VEIDLAPAS_V2
 - Četras standarta veidnes (`vendor/templates/ligums-*.docx`) nomainītas ar `JAUNAS_VEIDLAPAS_V2` (13.10.2026. pielikumi). Iepriekšējās `JAUNAS_VEIDLAPAS` vairs netiek lietotas.
 - Veidlapas teksts paliek, kāds tas ir šajos failos: Talejas iela 1, e-pasts pasts@jc.gov.lv, direktora 2021. gada 14. septembra rīkojums Nr. 418, galvene par noteikumiem Nr. 5-NOT ar 2026. gada 13. oktobra grozījumiem Nr. 6-NOT, ārsta izziņa derīga 12 mēnešus.
