@@ -1,5 +1,9 @@
 # Izmaiņu vēsture
 
+## 1.62.0 — 2026-11-30
+- `CP.alertSplit` iedala pēc nozīmes, nevis tikai pēc `sev`: **uzdevumi** — `task`, trūkstošie obligātie dokumenti (jauns `kind: 'missing'`, poga “Pievienot” → cilne Dokumenti), dokumenti “jāiesniedz/nav datuma”, `group`, `phone`, `quality`, `registry`, `mtl`, apliecību darbības; **brīdinājumi** — dokumentu/apliecību derīgums, `attendance`, `equipment`, `adult18`/`age21`, `retention`, `backup`; **informācija** — `sev 0` (dzimšanas dienas, atgādinājumi).
+- Lapā bloki katrā daļā (Mani uzdevumi · Jāpievieno dokumenti · Reģistrācija · Jāievada dati · MTL un apliecības / Derīgums · Apmeklējums · Ekipējuma atdošana · Vecums · Glabāšana / Dzimšanas dienas · Atgādinājumi); režģis `.al-grid` (max 2 kolonnas, vienāds augstums rindā, nepāra pēdējā kaste pa visu platumu), 5 rindas + “Rādīt vēl”. Vēlākie uzdevumi — blokā “Mani uzdevumi”.
+
 ## 1.61.1 — 2026-11-30
 - Skaitļu atšķirība (sānjoslā 52, lapā/pārskatā 56): sānjosla skaitīja tikai `sev > 0`, lapa — visus. Tagad `CP.alertSplit()` dala: **uzdevumi** (`kind: task`), **brīdinājumi** (`sev ≥ 1`), **informācija** (`sev 0`, piem., dzimšanas dienas, datu kvalitātes kopsavilkums, kopijas pārbaudes atgādinājums). Sānjoslas skaitlis, pārskata flīze un lapas virsraksts = uzdevumi + brīdinājumi; informācija rādīta atsevišķi un netiek skaitīta (paskaidrojums pogas `title`).
 - Lapa “Uzdevumi un brīdinājumi”: trīs flīzes (Uzdevumi · Brīdinājumi ar steidzamo skaitu · Informācija) un trīs daļas; brīdinājumi un informācija — blokos pa veidiem; vēlāki un nesen izpildītie uzdevumi — daļā “Uzdevumi”.

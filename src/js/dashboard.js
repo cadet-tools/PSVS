@@ -4,13 +4,33 @@
 (function (CP) {
   'use strict';
   const U = CP.util, S = CP.state, D = CP.data, ui = CP.ui, A = CP.actions, esc = U.esc;
-  const SEV = ['info', 'warn', 'bad'], ICON = { mtl: CP.ic('clipboard', '▣'), phone: CP.ic('phone', '☎'), task: CP.ic('task', '☐'), retention: CP.ic('archive', '🗄'), birthday: CP.ic('cake', '🎂'), adult: CP.ic('adult', '🔞'), equipment: CP.ic('backpack', '▣'), document: CP.ic('file', '📄'), idcard: CP.ic('idcard', '🪪'), registry: CP.ic('check', '✓'), attendance: CP.ic('calendar', '📅'), backup: CP.ic('shield', '🔐'), age21: CP.ic('adult', '🎓'), adult18: CP.ic('adult', '🔞'), quality: CP.ic('list', '☰'), group: CP.ic('alert', '⚠') };
+  const SEV = ['info', 'warn', 'bad'], ICON = { mtl: CP.ic('clipboard', '▣'), phone: CP.ic('phone', '☎'), task: CP.ic('task', '☐'), retention: CP.ic('archive', '🗄'), birthday: CP.ic('cake', '🎂'), adult: CP.ic('adult', '🔞'), equipment: CP.ic('backpack', '▣'), missing: CP.ic('fileAlert', '📄'), document: CP.ic('file', '📄'), idcard: CP.ic('idcard', '🪪'), registry: CP.ic('check', '✓'), attendance: CP.ic('calendar', '📅'), backup: CP.ic('shield', '🔐'), age21: CP.ic('adult', '🎓'), adult18: CP.ic('adult', '🔞'), quality: CP.ic('list', '☰'), group: CP.ic('alert', '⚠') };
 
   const alertRow = a => `<div class="row alert ${SEV[a.sev]}"><span class="al-ic">${ICON[a.kind] || '•'}</span><div class="grow">${esc(a.msg)}${a.when ? `<small class="muted"> · ${U.fmtDate(a.when)}</small>` : ''}</div>
-    ${a.year ? `<small class="muted">${esc(U.yearSlash(a.year))}</small>` : ''}${a.taskId ? `<button class="sm" data-act="taskDone" data-arg="${a.taskId}">✓ Izpildīts</button>` : ''}${a.personId ? `<button class="sm" data-person="${a.personId}">Atvērt</button>` : ''}${a.page ? `<button class="sm" data-page="${a.page}">Pārskatīt</button>` : ''}${a.act ? `<button class="sm" data-act="${esc(a.act)}" data-arg="${esc(a.arg || '')}">${esc(a.actLabel || 'Atvērt')}</button>` : ''}</div>`;
+    ${a.year ? `<small class="muted">${esc(U.yearSlash(a.year))}</small>` : ''}${a.taskId ? `<button class="sm" data-act="taskDone" data-arg="${a.taskId}">✓ Izpildīts</button>` : ''}${a.personId ? `<button class="sm" data-person="${a.personId}"${a.goTab ? ` data-goto="${a.goTab}"` : ''}>${a.goTab === 'docs' ? 'Pievienot' : 'Atvērt'}</button>` : ''}${a.page ? `<button class="sm" data-page="${a.page}">Pārskatīt</button>` : ''}${a.act ? `<button class="sm" data-act="${esc(a.act)}" data-arg="${esc(a.arg || '')}">${esc(a.actLabel || 'Atvērt')}</button>` : ''}</div>`;
 
   /** Uzdevumi (kind task) · brīdinājumi (sev ≥ 1 — jārīkojas) · informācija (sev 0 — zināšanai). Sānjoslas un pārskata skaitlis = uzdevumi + brīdinājumi. */
-  CP.alertSplit = (al = D.alerts()) => { const tasks = al.filter(a => a.kind === 'task'), warns = al.filter(a => a.kind !== 'task' && a.sev > 0), info = al.filter(a => a.kind !== 'task' && !(a.sev > 0)); return { tasks, warns, info, act: tasks.length + warns.length }; };
+  /** Iedalījums:
+      UZDEVUMI — jāizdara: tavi uzdevumi, jāpievieno trūkstošie dokumenti (līgums, izziņa…), jāievada dati (grupa, tālrunis, datu kvalitāte),
+                 reģistrācija (DVS, arhīvs, e-klase, ziņapmaiņa), MTL lapas, apliecību darbības;
+      BRĪDINĀJUMI — tuvojas vai pagājis termiņš: dokumentu un apliecību derīgums, ekipējuma atdošana, apmeklējums (kavējumi), 18/21 gadi, glabāšana, kopijas;
+      INFORMĀCIJA — zināšanai (sev 0): dzimšanas dienas, atgādinājumi.
+      Sānjoslas un pārskata skaitlis = uzdevumi + brīdinājumi. Trūkstošie obligātie dokumenti tiek pievienoti kā uzdevumi (kind 'missing'). */
+  const TODO_KINDS = ['task', 'missing', 'group', 'phone', 'quality', 'registry', 'mtl'];
+  const typeOf = a => {
+    const m = String(a.msg || '');
+    if (a.kind === 'document') return /derīg/.test(m) ? (a.sev > 0 ? 'warn' : 'info') : 'todo';
+    if (a.kind === 'idcard') return /derīg|pieprasīta pirms/.test(m) ? 'warn' : 'todo';
+    if (TODO_KINDS.includes(a.kind)) return 'todo';
+    return a.sev > 0 ? 'warn' : 'info';
+  };
+  const missingAlerts = () => D.peopleInYear().filter(D.isCurrent).map(p => ({ p, m: D.missingDocs(p) })).filter(x => x.m.length)
+    .map(({ p, m }) => ({ kind: 'missing', personId: p.id, sev: 1, msg: `${U.full(p)}: jāpievieno — ${m.join(', ')}`, when: '', goTab: 'docs' }));
+  CP.alertSplit = (al = D.alerts()) => {
+    const all = [...missingAlerts(), ...al], out = { todo: [], warn: [], info: [] };
+    for (const a of all) out[typeOf(a)].push(a);
+    return { tasks: out.todo, warns: out.warn, info: out.info, act: out.todo.length + out.warn.length, all };
+  };
   CP.pages.dashboard = {
     after() { CP.watch?.paint(); },
     render() {
@@ -102,38 +122,51 @@
       const al = D.alerts(), inY = t => D.inYear(D.person(t.personId)) || t.yearId === D.activeYear();
       const done = S.db.tasks.filter(t => t.done && inY(t)).sort((a, b) => String(b.doneAt).localeCompare(String(a.doneAt))).slice(0, 15);
       const allTasks = S.db.tasks.filter(t => !t.done && inY(t) && !(t.due && U.daysTo(t.due) <= 7));
-      // Trīs daļas: UZDEVUMI (tavi uzdevumi ar termiņu) · BRĪDINĀJUMI (jārīkojas — kaut kā trūkst vai nav kārtībā) · INFORMĀCIJA (zināšanai).
-      // Brīdinājumi un informācija — blokos pēc veida. Sānjoslas skaitlis = uzdevumi + brīdinājumi (informācija netiek skaitīta).
-      const sp = CP.alertSplit(al), MAX = 8;
-      const GROUPS = [
-        ['docs', 'Dokumenti', 'fileAlert', 'amber', k => ['document', 'mtl', 'idcard'].includes(k)],
-        ['reg', 'Reģistrācija, arhīvs un ziņapmaiņa', 'check', 'blue', k => k === 'registry'],
-        ['data', 'Personu dati', 'users', 'violet', k => ['group', 'phone', 'quality'].includes(k)],
-        ['att', 'Apmeklējums', 'calendar', 'green', k => k === 'attendance'],
-        ['eq', 'Ekipējums', 'backpack', 'olive', k => k === 'equipment'],
-        ['age', 'Dzimšanas dienas un vecums', 'cake', 'blue', k => ['birthday', 'adult18', 'age21', 'adult'].includes(k)],
-        ['sys', 'Dati, kopijas un glabāšana', 'shield', 'violet', k => ['backup', 'retention', 'drive'].includes(k)],
-      ];
-      const blocksOf = (xs, pre) => { const used = new Set(), out = GROUPS.map(([id, t, icon, tone, f]) => { const ys = xs.filter(x => f(x.kind)); ys.forEach(x => used.add(x)); return { id: pre + id, t, icon, tone, xs: ys }; }); const rest = xs.filter(x => !used.has(x)); if (rest.length) out.push({ id: pre + 'other', t: 'Citi', icon: 'bell', tone: 'amber', xs: rest }); return out.filter(b => b.xs.length); };
-      const card = (b, extra = '') => { const xs = b.xs.slice().sort((p, q) => (q.sev || 0) - (p.sev || 0)), bad = xs.filter(x => x.sev > 1).length;
+      // Trīs daļas (CP.alertSplit): UZDEVUMI — jāizdara · BRĪDINĀJUMI — termiņi tuvojas vai pagājuši · INFORMĀCIJA — zināšanai.
+      // Katrā daļā bloki pa veidiem; kastes režģī ar vienādu augstumu rindā (bez tukšām vietām), garos sarakstos “Rādīt vēl”.
+      const sp = CP.alertSplit(al), MAX = 5;
+      const has = (...k) => x => k.includes(x.kind);
+      const G = {
+        todo: [
+          ['t-own', 'Mani uzdevumi', 'task', 'red', has('task')],
+          ['t-docs', 'Jāpievieno dokumenti', 'fileAlert', 'amber', has('missing', 'document')],
+          ['t-reg', 'Reģistrācija, arhīvs un ziņapmaiņa', 'check', 'blue', has('registry')],
+          ['t-data', 'Jāievada vai jāizlabo dati', 'users', 'violet', has('group', 'phone', 'quality')],
+          ['t-eq', 'MTL lapas un apliecības', 'backpack', 'olive', has('mtl', 'idcard')],
+        ],
+        warn: [
+          ['w-docs', 'Dokumentu un apliecību derīgums', 'fileAlert', 'amber', has('document', 'idcard')],
+          ['w-att', 'Apmeklējums', 'calendar', 'red', has('attendance')],
+          ['w-eq', 'Ekipējuma atdošana', 'backpack', 'olive', has('equipment')],
+          ['w-age', 'Vecums: 18 un 21 gads', 'adult', 'blue', has('adult18', 'age21', 'adult')],
+          ['w-sys', 'Glabāšana un rezerves kopijas', 'shield', 'violet', has('retention', 'backup', 'drive')],
+        ],
+        info: [
+          ['i-bday', 'Dzimšanas dienas', 'cake', 'blue', has('birthday')],
+        ],
+      };
+      const blocksOf = (xs, defs, pre) => { const used = new Set(), out = defs.map(([id, t, icon, tone, f]) => { const ys = xs.filter(x => !used.has(x) && f(x)); ys.forEach(x => used.add(x)); return { id, t, icon, tone, xs: ys }; }); const rest = xs.filter(x => !used.has(x)); if (rest.length) out.push({ id: pre + 'other', t: pre === 'i-' ? 'Atgādinājumi' : 'Citi', icon: 'bell', tone: 'amber', xs: rest }); return out.filter(b => b.xs.length); };
+      const later = allTasks.map(t => ({ kind: 'task', personId: t.personId, taskId: t.id, sev: 0, msg: `${U.full(D.person(t.personId))}: ${t.text}`, when: t.due, later: true }));
+      const card = b => { const xs = b.xs.slice().sort((p, q) => (!!p.later - !!q.later) || (q.sev || 0) - (p.sev || 0)), bad = xs.filter(x => x.sev > 1).length;
         return `<section class="card al-block" id="al-${b.id}" data-tone="${b.tone}"><h3 class="al-head"><span class="al-hic">${CP.ic(b.icon)}</span><span class="grow">${esc(b.t)}</span>
-          ${bad ? `<span class="tag red">${bad} steidzami</span>` : ''}<span class="al-count">${xs.length}</span></h3>${extra}
+          ${bad ? `<span class="tag red">${bad} steidzami</span>` : ''}<span class="al-count">${xs.length}</span></h3>
           ${xs.slice(0, MAX).map(alertRow).join('')}${xs.length > MAX ? `<details class="al-more"><summary>Rādīt vēl ${xs.length - MAX}</summary>${xs.slice(MAX).map(alertRow).join('')}</details>` : ''}</section>`; };
-      const warnB = blocksOf(sp.warns, 'w-'), infoB = blocksOf(sp.info, 'i-'), badN = sp.warns.filter(x => x.sev > 1).length + sp.tasks.filter(x => x.sev > 1).length;
+      const todoB = blocksOf([...sp.tasks, ...later], G.todo, 't-'), warnB = blocksOf(sp.warns, G.warn, 'w-'), infoB = blocksOf(sp.info, G.info, 'i-');
+      const badN = [...sp.tasks, ...sp.warns].filter(x => x.sev > 1).length;
+      const grid = (bs, empty) => bs.length ? `<div class="al-grid">${bs.map(card).join('')}</div>` : `<p class="muted al-empty">${empty}</p>`;
       const sec = (id, title, sub, n, body) => `<h2 class="al-sec" id="al-${id}">${title} <span class="al-count">${n}</span><small class="muted">${sub}</small></h2>${body}`;
       const tile = (id, tone, icon, label, n, cls, sub) => `<button class="stat" data-tone="${tone}" data-alblock="al-${id}">${CP.ic(icon)}<span>${label}${sub ? `<small class="muted al-tsub">${sub}</small>` : ''}</span><strong class="${cls}">${n}</strong></button>`;
-      return `<div class="page">${ui.pageHead('Uzdevumi un brīdinājumi', `${U.yearLabel(D.activeYear())} · ${sp.tasks.length + sp.warns.length} jārīkojas (sānjoslas skaitlis) + ${sp.info.length} informācijai`)}
+      const cls = xs => xs.some(x => x.sev > 1) ? 'red' : xs.length ? 'warn' : '';
+      return `<div class="page al-page">${ui.pageHead('Uzdevumi un brīdinājumi', `${U.yearLabel(D.activeYear())} · ${sp.act} jārīkojas (sānjoslas skaitlis) + ${sp.info.length} informācijai`)}
         <div class="stats al-stats">
-          ${tile('sec-tasks', 'red', 'task', 'Uzdevumi', sp.tasks.length, sp.tasks.some(x => x.sev > 1) ? 'red' : sp.tasks.length ? 'warn' : '', 'tavi uzdevumi ar termiņu 7 dienās')}
-          ${tile('sec-warn', 'amber', 'alert', 'Brīdinājumi', sp.warns.length, sp.warns.some(x => x.sev > 1) ? 'red' : sp.warns.length ? 'warn' : '', badN ? badN + ' steidzami' : 'kaut kas trūkst vai nav kārtībā')}
+          ${tile('sec-todo', 'red', 'task', 'Uzdevumi', sp.tasks.length, cls(sp.tasks), 'jāizdara: dokumenti, dati, reģistrācija')}
+          ${tile('sec-warn', 'amber', 'alert', 'Brīdinājumi', sp.warns.length, cls(sp.warns), badN ? badN + ' steidzami' : 'termiņi, apmeklējums, vecums')}
           ${tile('sec-info', 'blue', 'info', 'Informācija', sp.info.length, '', 'zināšanai — nav jārīkojas')}
         </div>
-        ${sec('sec-tasks', 'Uzdevumi', 'tavi uzdevumi — tuvākās 7 dienas un vēlāk', sp.tasks.length + allTasks.length, `<div class="cards2">
-          ${card({ id: 'tasks', t: 'Tuvākās 7 dienās un nokavētie', icon: 'task', tone: 'red', xs: sp.tasks }).replace('</h3>', '</h3>' + (sp.tasks.length ? '' : '<p class="muted small">Nav uzdevumu ar termiņu tuvākajās 7 dienās.</p>'))}
-          ${allTasks.length ? `<section class="card al-block" data-tone="blue"><h3 class="al-head"><span class="al-hic">${CP.ic('calendar')}</span><span class="grow">Vēlāki uzdevumi</span><span class="al-count">${allTasks.length}</span></h3>${allTasks.map(t => alertRow({ kind: 'task', personId: t.personId, taskId: t.id, sev: 0, msg: `${U.full(D.person(t.personId))}: ${t.text}`, when: t.due })).join('')}</section>` : ''}
-          ${done.length ? `<details class="card"><summary><b>Nesen izpildītie</b></summary>${done.map(t => `<div class="row done"><div class="grow">${esc(U.full(D.person(t.personId)))}: ${esc(t.text)}</div><button class="sm ghost" data-act="taskDone" data-arg="${t.id}">Atjaunot</button></div>`).join('')}</details>` : ''}</div>`)}
-        ${sec('sec-warn', 'Brīdinājumi', 'jārīkojas: trūkst dokumentu, nav reģistrēts, nav grupas…', sp.warns.length, warnB.length ? `<div class="cards2">${warnB.map(b => card(b)).join('')}</div>` : '<section class="card"><p class="muted">Nav brīdinājumu.</p></section>')}
-        ${sec('sec-info', 'Informācija', 'zināšanai: dzimšanas dienas, atgādinājumi', sp.info.length, infoB.length ? `<div class="cards2">${infoB.map(b => card(b)).join('')}</div>` : '<section class="card"><p class="muted">Nav.</p></section>')}
+        ${sec('sec-todo', 'Uzdevumi', 'jāizdara — pievienot, ievadīt, reģistrēt', sp.tasks.length, grid(todoB, 'Nav neizdarītu uzdevumu.'))}
+        ${sec('sec-warn', 'Brīdinājumi', 'termiņš tuvojas vai ir pagājis', sp.warns.length, grid(warnB, 'Nav brīdinājumu.'))}
+        ${sec('sec-info', 'Informācija', 'zināšanai', sp.info.length, grid(infoB, 'Nav.'))}
+        ${done.length ? `<details class="card al-done"><summary><b>Nesen izpildītie uzdevumi</b> <span class="muted">(${done.length})</span></summary>${done.map(t => `<div class="row done"><div class="grow">${esc(U.full(D.person(t.personId)))}: ${esc(t.text)}</div><button class="sm ghost" data-act="taskDone" data-arg="${t.id}">Atjaunot</button></div>`).join('')}</details>` : ''}
         ${(() => { if (D.activeYear() !== U.schoolYear()) return ''; const g = D.phoneConflicts().filter(x => x.entries.some(e => D.inYear(e.p))); return g.length ? `<section class="card"><h3>☎ Sakrītoši tālruņi (${g.length})</h3><p class="muted small">⚠ — viens numurs norādīts dažādām personām (iespējama kļūda). ℹ — tas pats vecāks vairākiem bērniem (brāļi/māsas).</p>${g.map(x => `<div class="row"><span class="${x.suspicious ? 'warn' : 'muted'}">${x.suspicious ? '⚠' : 'ℹ'} <b>${esc(U.prettyPhone(x.num))}</b></span><div class="grow small">${x.entries.map(e => e.f === 'phone' ? `<a href="#" data-person="${e.p.id}">${esc(U.full(e.p))}</a> <span class="muted">(jaunietis)</span>` : `${esc(e.p[e.f.replace('Phone', 'Name')] || '?')} <span class="muted">(${e.role},</span> <a href="#" data-person="${e.p.id}">${esc(U.full(e.p))}</a><span class="muted">)</span>`).join('; ')}</div></div>`).join('')}</section>` : ''; })()}
       </div>`;
     }
