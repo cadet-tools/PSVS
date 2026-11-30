@@ -1,5 +1,8 @@
 # Izmaiņu vēsture
 
+## 1.63.1 — 2026-11-30
+- Labots (attendance.js): “Visa vienība” mēneša tabulā nerādīja grupās ievadītās atzīmes (tabula lasīja tikai `group: '*'` nodarbības). Tagad rūtiņa = `pCell(pid, skats, datums)`: personas grupas nodarbība → visas vienības nodarbība → pasākums; vienības skatā kolonnās ir visu grupu nodarbību datumi, mēneša % pēc personas grupas, “Klātesošie” — pa personām. Ievade vienības skatā raksta personas grupas nodarbībā (ne jaunā `*` nodarbībā). Arī grupas skatā tagad redzamas visas vienības nodarbības atzīmes. PDF “Ar atzīmēm” — tāpat.
+
 ## 1.63.0 — 2026-11-30
 - Personas rediģēšanas logs (`people.js`, `#personDialog`): galvenē izvēlne `#personPick` (šī mācību gada personas pēc uzvārda, arhivētā — tikai ja to rediģē) un ‹ › pogas (`A.ppStep`). Izmaiņu pārbaude — formas stāvokļa salīdzinājums ar stāvokli pēc atvēršanas; ja mainīts — logs `#ppAskDialog`: “Turpināt rediģēt” / “Atmest izmaiņas” / “Saglabāt un pāriet” (parastā saglabāšana ar visām pārbaudēm; ja tā neizdodas vai prasa apstiprinājumu — paliek tā pati persona). Jaunai personai izvēlnes nav.
 

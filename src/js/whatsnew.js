@@ -13,8 +13,9 @@
      Sīkus labojumus un atkārtotus tās pašas lietas labojumus NEraksta atsevišķi — papildina esošo
      bloku (palielina v) vai neraksta vispār. Tehniskās detaļas — tikai CHANGELOG.md. */
   const ALL = [
-    { v: '1.63.0', date: '2026-11-30', title: 'Rediģēšanas logā — citas personas izvēle', items: [
-      'Personas rediģēšanas logā augšā ir **personu izvēlne** un bultas ‹ ›, lai pārietu uz nākamo personu, neaizverot logu. Ja ir **nesaglabātas izmaiņas**, rīks jautā: **saglabāt un pāriet**, **atmest izmaiņas** vai **turpināt rediģēt**.'
+    { v: '1.63.1', from: '1.63.0', date: '2026-11-30', title: 'Rediģēšanas logā — citas personas izvēle', items: [
+      'Personas rediģēšanas logā augšā ir **personu izvēlne** un bultas ‹ ›, lai pārietu uz nākamo personu, neaizverot logu. Ja ir **nesaglabātas izmaiņas**, rīks jautā: **saglabāt un pāriet**, **atmest izmaiņas** vai **turpināt rediģēt**.',
+      'Labots: apmeklējuma tabulā skatā **“Visa vienība”** tagad redzamas atzīmes, kas ievadītas, izvēloties grupu (katrai personai — no viņa grupas nodarbības); atzīmes, ko ievada vienības skatā, saglabājas personas grupas nodarbībā.'
     ] },
     { v: '1.62.1', from: '1.61.0', date: '2026-11-30', title: 'Uzdevumi un brīdinājumi pa blokiem', items: [
       'Lapa **“Uzdevumi un brīdinājumi”** sakārtota trīs daļās. **Uzdevumi** — kas jāizdara: tavi uzdevumi, **jāpievieno trūkstošie dokumenti** (līgums, izziņa…), jāievada dati (grupa, tālrunis), reģistrācija (DVS, arhīvs, e-klase, ziņapmaiņa), MTL lapas un apliecības. **Brīdinājumi** — termiņi: dokumentu derīgums, apmeklējums, ekipējuma atdošana, 18/21 gadi, glabāšana. **Informācija** — dzimšanas dienas un atgādinājumi. Kastes vienādā augstumā bez tukšām vietām.',
