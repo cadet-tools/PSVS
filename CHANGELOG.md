@@ -1,6 +1,6 @@
 # Izmaiņu vēsture
 
-## 1.65.0 — 2026-11-30 (testa kanālā)
+## 1.65.0 — 2026-11-30
 - Mēneša tabulā perioda izvēle (`#attPm`, `S.att.pm/pFrom/pTo`): mēnesis (kā līdz šim, ar ◀ ▶ un PDF) · 1. pusgads · 2. pusgads · mācību gads · no–līdz. `gRange`/`inG`/`datesBetween`; ilgākā periodā virs datumiem mēnešu rinda (`.ad-mrow`), kolonna “Periodā” — % par periodu, pasākumu josla — periodā; bez grupas nodarbību dienām garā periodā rāda tikai datumus ar nodarbībām/pasākumiem. Poga “Kopsavilkums” (`A.attToPeriod`) atver cilni Periods ar to pašu grupu un periodu.
 
 ## 1.64.0 — 2026-11-30
