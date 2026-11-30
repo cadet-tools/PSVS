@@ -1,5 +1,8 @@
 # Izmaiņu vēsture
 
+## 1.65.0 — 2026-11-30 (testa kanālā)
+- Mēneša tabulā perioda izvēle (`#attPm`, `S.att.pm/pFrom/pTo`): mēnesis (kā līdz šim, ar ◀ ▶ un PDF) · 1. pusgads · 2. pusgads · mācību gads · no–līdz. `gRange`/`inG`/`datesBetween`; ilgākā periodā virs datumiem mēnešu rinda (`.ad-mrow`), kolonna “Periodā” — % par periodu, pasākumu josla — periodā; bez grupas nodarbību dienām garā periodā rāda tikai datumus ar nodarbībām/pasākumiem. Poga “Kopsavilkums” (`A.attToPeriod`) atver cilni Periods ar to pašu grupu un periodu.
+
 ## 1.64.0 — 2026-11-30
 - Apmeklējums → cilne **Periods** (`attendance.js`: `period`, `perData`, `perRange`; stāvoklis `S.att.per`): grupa vai visa vienība; periods — mācību gads, 1./2. pusgads, šis mēnesis, izvēlēti mācību gada mēneši (vairāki), datumi no–līdz; veids — viss / nodarbības / pasākumi. Personai: nodarbības bija (+, k) / atzīmētās, %, nebija (n, a — a atsevišķi), slimības dēļ (s, neskaitās); pasākumi — piedalījās / pasākumi personas grupai vai visai vienībai; mēnešu kolonnas (nodarbību % un ★ pasākumi). Nodarbības — līdz šodienai; personai skaitās savas grupas un visas vienības nodarbības. `A.perCsv` (CSV ar `;` un BOM Excel), `A.perPrint` (drukas logs).
 

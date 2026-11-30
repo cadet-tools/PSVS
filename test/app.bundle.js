@@ -11,7 +11,7 @@ window.CP = window.CP || {};
 (function (CP) {
   'use strict';
 
-  CP.VERSION = '1.64.0';
+  CP.VERSION = '1.65.0';
   /** “Ziņot” sūtīšanas adrese: izstrādātāja Google Apps Script tīmekļa lietotne (…/exec). Tukša → tikai “Saglabāt failā”. */
   CP.FEEDBACK_URL = 'https://script.google.com/macros/s/AKfycbyzvkwL6wk-0agFYpD2fqAy8JQdNUjpDyk31xEvqCkmh5HJAKeUVbWnVp_psljGpCUr/exec';
   /* Lietošanas analītika (docs/ANALYTICS.md): Apps Script tīmekļa lietotnes adrese (…/exec). Tukša = nekas netiek sūtīts.
@@ -6162,7 +6162,8 @@ window.CP = window.CP || {};
      Sīkus labojumus un atkārtotus tās pašas lietas labojumus NEraksta atsevišķi — papildina esošo
      bloku (palielina v) vai neraksta vispār. Tehniskās detaļas — tikai CHANGELOG.md. */
   const ALL = [
-    { v: '1.64.0', date: '2026-11-30', title: 'Perioda apmeklējums', items: [
+    { v: '1.65.0', from: '1.64.0', date: '2026-11-30', title: 'Perioda apmeklējums', items: [
+      'Apmeklējuma **mēneša tabulā** — perioda izvēle kā e-klasē: **mēnesis, 1. pusgads, 2. pusgads, mācību gads** vai **no–līdz**. Tabulā virs datumiem mēnešu nosaukumi, pēdējā kolonnā % par periodu; atzīmes var ievadīt visā periodā. Poga “Kopsavilkums” atver to pašu periodu cilnē “Periods”.',
       'Apmeklējumā jauna cilne **“Periods”**: apmeklējums par **mācību gadu, pusgadu, šo mēnesi, izvēlētiem mēnešiem** vai **datumiem no–līdz** — grupai vai visai vienībai; **nodarbības**, **pasākumi** vai **viss**. Katrai personai: bija / no cik, %, nebija, slimības dēļ, pasākumi un pa mēnešiem. Lejupielāde Excel (CSV) un drukāšana.'
     ] },
     { v: '1.63.1', from: '1.63.0', date: '2026-11-30', title: 'Rediģēšanas logā — citas personas izvēle', items: [
@@ -11040,20 +11041,31 @@ s.innerHTML='<span class=ok>✓ Atjaunoti '+ok+' faili'+(bad?'</span> <span clas
     w.document.close(); w.focus(); setTimeout(() => w.print(), 200);
   };
   const groupSel = (v, id = 'attGroup', withAll = true) => `<select id="${id}">${withAll ? `<option value="*" ${v === '*' ? 'selected' : ''}>Visa vienība</option>` : ''}${D.groups().map(g => `<option ${g === v ? 'selected' : ''}>${esc(g)}</option>`).join('')}</select>`;
+  /** Mēneša tabulas periods (kā e-klasē): mēnesis · 1./2. pusgads · mācību gads · no–līdz */
+  const PM = [['month', 'Mēnesis'], ['h1', '1. pusgads (sep–dec)'], ['h2', '2. pusgads (jan–aug)'], ['year', 'Mācību gads'], ['custom', 'No–līdz']];
+  const datesBetween = (a, b) => { const out = []; if (!a || !b || a > b) return out; let d = new Date(a + 'T12:00:00'); const e = new Date(b + 'T12:00:00'); while (d <= e) { out.push(d.toISOString().slice(0, 10)); d.setDate(d.getDate() + 1); } return out; };
+  function gRange(v) {
+    const pm = v.pm || 'month';
+    if (pm === 'month') return { pm, from: v.month + '-01', to: monthDates(v.month).at(-1) };
+    const r = perRange({ preset: pm === 'year' ? 'year' : pm, from: v.pFrom, to: v.pTo });
+    return { pm, from: r.from, to: r.to };
+  }
+  const inG = (v, d) => { const r = gRange(v); return d >= r.from && d <= r.to; };
   function gridDates(v) {
-    const all = monthDates(v.month), days = daysOf(v.group);
-    const sess = [...sessions().filter(s => isLesson(s) && (v.group === '*' || s.group === v.group || s.group === '*') && s.date.startsWith(v.month)).map(s => s.date),   // jebkura grupas nodarbība redzama arī “Visa vienība” skatā
-      ...events().filter(e => (e.group === '*' || e.group === v.group || v.group === '*') && e.date.startsWith(v.month)).map(e => e.date)];   // pasākuma datums redzams vienmēr
-    return v.all || !days.length ? all : [...new Set([...all.filter(d => days.includes(wdOf(d))), ...sess])].sort();
+    const R = gRange(v), all = datesBetween(R.from, R.to), days = daysOf(v.group);
+    const sess = [...sessions().filter(s => isLesson(s) && (v.group === '*' || s.group === v.group || s.group === '*') && inG(v, s.date)).map(s => s.date),   // jebkura grupas nodarbība redzama arī “Visa vienība” skatā
+      ...events().filter(e => (e.group === '*' || e.group === v.group || v.group === '*') && inG(v, e.date)).map(e => e.date)];   // pasākuma datums redzams vienmēr
+    if (v.all || (!days.length && R.pm === 'month')) return all;
+    return [...new Set([...all.filter(d => days.includes(wdOf(d))), ...sess.filter(d => d >= R.from && d <= R.to)])].sort();   // garā periodā bez grupas dienām — tikai datumi ar nodarbībām
   }
 
   /* --- Mēneša tabula --- */
   function grid(v) {
-    const dates = gridDates(v), ppl = roster(v.group), days = daysOf(v.group), [y, m] = v.month.split('-').map(Number);
+    const dates = gridDates(v), ppl = roster(v.group), days = daysOf(v.group), [y, m] = v.month.split('-').map(Number), GR = gRange(v), isM = GR.pm === 'month';
     const daysPick = v.group === '*' ? `<span class="small muted">Visas vienības dienas = grupu dienu apvienojums; redzamas arī visu grupu nodarbību atzīmes — katrai personai no viņa grupas nodarbības.</span>` : `<span class="small muted">Nodarbību dienas:</span> ${WD.map((w, i) => `<label class="wd ${days.includes(i + 1) ? 'on' : ''}" title="${WDL[i]}"><input type="checkbox" data-gday="${i + 1}" ${days.includes(i + 1) ? 'checked' : ''}>${w}</label>`).join('')}`;
     const head = dates.map(d => { const s = colSess(v.group, d), wd = wdOf(d), today = d === U.iso(), evs = eventsOn(v.group, d), evc = !s && evStart(v.group, d); return `<th class="ad-h ${s || evc ? 'has' : ''} ${evc ? 'evcol' : ''} ${today ? 'today' : ''} ${days.includes(wd) ? 'jd' : ''}">${evs.length ? `<button type="button" class="ad-ev" data-act="attEvOpen" data-arg="${evs[0].id}" title="${esc(evs.map(e => `${e.type}: ${e.topic || ''}`).join('\n'))}">★</button>` : ''}<button class="ad-hb" ${evc ? `data-act="attEvOpen" data-arg="${evc.id}" title="${esc(`${evc.type}: ${evc.topic || ''} — šajā kolonnā atzīmē, kas piedalījās; klikšķis — pasākums un dokumenti`)}"` : `data-act="sessOpen" data-arg="${esc(v.group)}|${d}" title="${esc((s?.topic ? s.topic + ' · ' : '') + WDL[wd - 1] + ' — klikšķis: tēma, piezīmes, “visi bija”')}"`}>${d.slice(8)}.<small>${WD[wd - 1]}</small>${s?.topic ? '<i>●</i>' : ''}</button></th>`; }).join('');
     const rows = ppl.map((p, i) => {
-      const pg = pGroup(p.id, v.group), mSess = sessions().filter(s => isLesson(s) && (s.group === pg || s.group === '*') && s.date.startsWith(v.month));
+      const pg = pGroup(p.id, v.group), mSess = sessions().filter(s => isLesson(s) && (s.group === pg || s.group === '*') && inG(v, s.date));
       const r = rateOf(p.id, mSess), sk = streak(p), lim = Number(st().absenceStreak) || 3;
       return `<tr><td class="ad-n">${i + 1}.</td><td class="ad-name"><a href="#" data-person="${p.id}">${esc(U.sortName(p))}</a>${sk.n >= lim ? ` <span class="warn" title="${sk.n} kavējumi pēc kārtas">⚠${sk.n}</span>` : ''}</td>
         ${dates.map(d => { const s = pCell(p.id, v.group, d), c = s?.att?.[p.id] || ''; return `<td class="ad-c ${s && !isLesson(s) ? 'ev' : ''}"><button class="acell c${c === '+' ? 'p' : c || 'x'}" data-act="attCell" data-arg="${p.id}|${d}" title="${esc(U.full(p) + ' · ' + U.fmtDate(d) + ' — klikšķis vai + n k a s')}">${esc(c)}</button></td>`; }).join('')}
@@ -11062,20 +11074,23 @@ s.innerHTML='<span class=ok>✓ Atjaunoti '+ok+' faili'+(bad?'</span> <span clas
     const foot = dates.map(d => { const ss = ppl.map(p => pCell(p.id, v.group, d)), any = ss.some(Boolean), n = any ? ppl.filter((p, i) => PRESENT.has(ss[i]?.att?.[p.id] || '')).length : ''; return `<td class="ad-c small">${n === '' ? '' : n}</td>`; }).join('');
     return `<section class="card"><div class="att-bar">
         ${groupSel(v.group)}
-        <span class="att-month"><button class="sm ghost" data-act="attMonth" data-arg="-1" title="Iepriekšējais mēnesis">◀</button><input type="month" id="attMonth" value="${esc(v.month)}"><button class="sm ghost" data-act="attMonth" data-arg="1" title="Nākamais mēnesis">▶</button></span>
-        <span class="seg"><button class="sm ${!v.all ? 'on' : ''}" data-act="attAll" data-arg="0">Jaunsardzes dienas</button><button class="sm ${v.all ? 'on' : ''}" data-act="attAll" data-arg="1">Visas mēneša dienas</button></span>
+        <select id="attPm" title="Periods (kā e-klasē)">${PM.map(([k, l]) => `<option value="${k}" ${k === GR.pm ? 'selected' : ''}>${l}</option>`).join('')}</select>
+        ${isM ? `<span class="att-month"><button class="sm ghost" data-act="attMonth" data-arg="-1" title="Iepriekšējais mēnesis">◀</button><input type="month" id="attMonth" value="${esc(v.month)}"><button class="sm ghost" data-act="attMonth" data-arg="1" title="Nākamais mēnesis">▶</button></span>`
+          : GR.pm === 'custom' ? `<span class="att-month"><input type="date" id="attPFrom" value="${esc(GR.from)}" title="No"><span class="muted">–</span><input type="date" id="attPTo" value="${esc(GR.to)}" title="Līdz"></span>` : `<span class="small muted">${esc(U.fmtDate(GR.from))} – ${esc(U.fmtDate(GR.to))}</span>`}
+        <span class="seg"><button class="sm ${!v.all ? 'on' : ''}" data-act="attAll" data-arg="0">Jaunsardzes dienas</button><button class="sm ${v.all ? 'on' : ''}" data-act="attAll" data-arg="1">${isM ? 'Visas mēneša dienas' : 'Visas dienas'}</button></span>
         <span class="grow"></span>
-        <button class="sm" data-act="attPdf" data-arg="blank">${ic('file', '📄')} Tukša veidlapa</button><button class="sm" data-act="attPdf" data-arg="filled">${ic('file', '📄')} Ar atzīmēm</button></div>
+        ${isM ? `<button class="sm" data-act="attPdf" data-arg="blank">${ic('file', '📄')} Tukša veidlapa</button><button class="sm" data-act="attPdf" data-arg="filled">${ic('file', '📄')} Ar atzīmēm</button>` : `<button class="sm" data-act="attToPeriod" title="Kopsavilkums par šo periodu ar Excel (CSV) un drukāšanu">${ic('chart', '📊')} Kopsavilkums</button>`}</div>
       <div class="att-days">${daysPick}${!days.length && v.group !== '*' && !v.all ? ' <span class="warn small">— atzīmē grupas nodarbību dienas, vai izvēlies “Visas mēneša dienas”.</span>' : ''}</div>
-      <p class="small muted" style="margin:6px 0">${esc(MON[m - 1])} ${y}. <b>Ar peli:</b> klikšķis maina atzīmi: <b>+</b> bija → <b>n</b> nebija → <b>k</b> kavēja → <b>a</b> attaisnots (skaitās nebija) → <b>s</b> slimības dēļ → tukšs. Klikšķis uz datuma — tēma, piezīmes, “visi bija”.</p>
+      <p class="small muted" style="margin:6px 0">${isM ? `${esc(MON[m - 1])} ${y}.` : `${esc(U.fmtDate(GR.from))} – ${esc(U.fmtDate(GR.to))} · ${dates.length} ${dates.length % 10 === 1 && dates.length % 100 !== 11 ? 'diena' : 'dienas'}.`} <b>Ar peli:</b> klikšķis maina atzīmi: <b>+</b> bija → <b>n</b> nebija → <b>k</b> kavēja → <b>a</b> attaisnots (skaitās nebija) → <b>s</b> slimības dēļ → tukšs. Klikšķis uz datuma — tēma, piezīmes, “visi bija”.</p>
       <div class="att-keys" id="attKeyHint"><span class="small"><b>Ar tastatūru:</b> uzklikšķini uz rūtiņas un raksti <kbd>+</kbd> (vai <kbd>B</kbd>) <kbd>N</kbd> <kbd>K</kbd> <kbd>A</kbd> <kbd>S</kbd> — atzīme tiek ierakstīta un fokuss pāriet tālāk. <kbd>Del</kbd> notīra, <kbd>Atstarpe</kbd> = klikšķis, bultiņas pārvietojas, <kbd>Esc</kbd> beidz.</span>
         <span class="seg"><span class="small muted" style="padding:0 6px">Pēc atzīmes:</span><button class="sm ${(v.dir || 'down') === 'down' ? 'on' : ''}" data-act="attDir" data-arg="down" title="Nākamā persona tajā pašā datumā (atzīmē vienu nodarbību)">↓ nākamā persona</button><button class="sm ${v.dir === 'right' ? 'on' : ''}" data-act="attDir" data-arg="right" title="Nākamais datums tai pašai personai">→ nākamais datums</button></span></div>
-      ${(() => { const [mf, mt] = [v.month + '-01', monthDates(v.month).at(-1)], list = events().filter(e => (e.group === '*' || e.group === v.group || v.group === '*') && e.date <= mt && (e.dateTo || e.date) >= mf).sort((a, b) => a.date.localeCompare(b.date));
-        return list.length ? `<div class="att-evstrip"><span class="small muted">Pasākumi šajā mēnesī:</span>${list.map(e => `<button type="button" class="sm" data-act="attEvOpen" data-arg="${e.id}" title="Atvērt pasākumu — dalībnieki un dokumenti">★ ${esc(U.fmtDate(e.date).slice(0, 5))}${e.dateTo && e.dateTo !== e.date ? '–' + esc(U.fmtDate(e.dateTo).slice(0, 5)) : ''} · ${esc(e.type)}: <b>${esc(e.topic || '')}</b> <span class="muted">(${evPresent(e).length})</span></button>`).join('')}</div>` : ''; })()}
-      ${ppl.length ? `<div class="att-wrap"><table class="att-grid"><thead><tr><th class="ad-n">N.p.k.</th><th class="ad-name">Vārds, uzvārds</th>${head}<th class="ad-pct">Mēn.</th></tr></thead><tbody>${rows}</tbody>
+      ${(() => { const [mf, mt] = [GR.from, GR.to], list = events().filter(e => (e.group === '*' || e.group === v.group || v.group === '*') && e.date <= mt && (e.dateTo || e.date) >= mf).sort((a, b) => a.date.localeCompare(b.date));
+        return list.length ? `<div class="att-evstrip"><span class="small muted">Pasākumi ${isM ? 'šajā mēnesī' : 'periodā'}:</span>${list.map(e => `<button type="button" class="sm" data-act="attEvOpen" data-arg="${e.id}" title="Atvērt pasākumu — dalībnieki un dokumenti">★ ${esc(U.fmtDate(e.date).slice(0, 5))}${e.dateTo && e.dateTo !== e.date ? '–' + esc(U.fmtDate(e.dateTo).slice(0, 5)) : ''} · ${esc(e.type)}: <b>${esc(e.topic || '')}</b> <span class="muted">(${evPresent(e).length})</span></button>`).join('')}</div>` : ''; })()}
+      ${ppl.length ? `<div class="att-wrap"><table class="att-grid"><thead>${!isM ? (() => { const seg = []; for (const d of dates) { const k = d.slice(0, 7); if (seg.length && seg.at(-1).k === k) seg.at(-1).n++; else seg.push({ k, n: 1 }); } return `<tr class="ad-mrow"><th class="ad-n"></th><th class="ad-name"></th>${seg.map(x => `<th colspan="${x.n}" class="ad-mh">${esc(MON[Number(x.k.slice(5)) - 1])} ${x.k.slice(0, 4)}</th>`).join('')}<th></th></tr>`; })() : ''}<tr><th class="ad-n">N.p.k.</th><th class="ad-name">Vārds, uzvārds</th>${head}<th class="ad-pct">${isM ? 'Mēn.' : 'Periodā'}</th></tr></thead><tbody>${rows}</tbody>
         <tfoot><tr><td></td><td class="small muted">Klātesošie</td>${foot}<td></td></tr></tfoot></table></div>` : ui.empty('Šajā grupā nav personu.')}
       <p class="small muted">${esc(LEGEND)}. Atzīme <b>a</b> statistikā ir tas pats, kas <b>n</b>: persona nav bijusi, nodarbība ietilpst “no cik”. Procentos neskaita tikai slimības dēļ (s). <span class="ad-ev ad-ev-legend">★</span> virs datuma — <b>pasākums</b> (nometne, sacensības u. c.): tā kolonnā atzīmē, kas piedalījās; pasākumi apmeklējuma procentos netiek skaitīti. Klikšķis uz datuma atver pasākumu ar dokumentiem.</p></section>`;
   }
+  A.attToPeriod = () => { const v = view(), R = gRange(v), P = perState(v); P.g = v.group; P.preset = R.pm === 'custom' ? 'custom' : R.pm; P.from = R.from; P.to = R.to; v.tab = 'period'; CP.render(); };
   A.attMonth = d => { const v = view(); v.month = shiftMonth(v.month, Number(d)); CP.render(); };
   A.attAll = x => { view().all = x === '1'; CP.render(); };
   CP.changeHandlers.push(e => {
@@ -11083,6 +11098,9 @@ s.innerHTML='<span class=ok>✓ Atjaunoti '+ok+' faili'+(bad?'</span> <span clas
     if (t.id === 'attGroup') { v.group = t.value; CP.render(); return true; }
     if (t.id === 'attStatG') { v.statG = t.value; CP.render(); return true; }
     if (t.id === 'attMonth') { if (t.value) v.month = t.value; CP.render(); return true; }
+    if (t.id === 'attPm') { v.pm = t.value; if (t.value === 'custom' && !v.pFrom) { const r = perRange({ preset: 'year' }); v.pFrom = v.month + '-01'; v.pTo = U.iso() < r.to ? U.iso() : r.to; } CP.render(); return true; }
+    if (t.id === 'attPFrom') { v.pFrom = t.value; CP.render(); return true; }
+    if (t.id === 'attPTo') { v.pTo = t.value; CP.render(); return true; }
     if (t.dataset?.gday) { const set = new Set(daysOf(v.group)), d = Number(t.dataset.gday); t.checked ? set.add(d) : set.delete(d); st().groupDays = { ...(st().groupDays || {}), [v.group]: [...set].sort() }; CP.store.changed(); return true; }
     if (t.id === 'attLimit') { st().absenceStreak = Math.max(1, Math.min(20, Number(t.value) || 3)); CP.store.changed(); return true; }
     if (t.id === 'attQual') { v.qual = t.value; CP.render(); return true; }
