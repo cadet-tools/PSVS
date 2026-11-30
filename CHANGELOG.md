@@ -1,5 +1,9 @@
 # Izmaiņu vēsture
 
+## 1.65.1 — 2026-11-30
+- Mēneša tabula: “Jaunsardzes dienas” rādīja arī citas nedēļas dienas, kurās bija tukšas nodarbības. Tagad — tikai izvēlētās nodarbību dienas + citi datumi, kuros tiešām ir atzīmes (`hasMarks`), + pasākumi (režīmā “Viss”).
+- Mēneša tabulā izvēle **Viss / Nodarbības / Pasākumi** (`S.att.gk`, `gCell`): “Nodarbības” — bez pasākumu kolonnām; “Pasākumi” — tikai pasākumu datumi, rūtiņās dalība, pēdējā kolonna “Piedalījās”. Ievade, tastatūra un PDF izmanto to pašu rūtiņu izvēli.
+
 ## 1.65.0 — 2026-11-30
 - Mēneša tabulā perioda izvēle (`#attPm`, `S.att.pm/pFrom/pTo`): mēnesis (kā līdz šim, ar ◀ ▶ un PDF) · 1. pusgads · 2. pusgads · mācību gads · no–līdz. `gRange`/`inG`/`datesBetween`; ilgākā periodā virs datumiem mēnešu rinda (`.ad-mrow`), kolonna “Periodā” — % par periodu, pasākumu josla — periodā; bez grupas nodarbību dienām garā periodā rāda tikai datumus ar nodarbībām/pasākumiem. Poga “Kopsavilkums” (`A.attToPeriod`) atver cilni Periods ar to pašu grupu un periodu.
 

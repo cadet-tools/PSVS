@@ -13,8 +13,8 @@
      Sīkus labojumus un atkārtotus tās pašas lietas labojumus NEraksta atsevišķi — papildina esošo
      bloku (palielina v) vai neraksta vispār. Tehniskās detaļas — tikai CHANGELOG.md. */
   const ALL = [
-    { v: '1.65.0', from: '1.64.0', date: '2026-11-30', title: 'Perioda apmeklējums', items: [
-      'Apmeklējuma **mēneša tabulā** — perioda izvēle kā e-klasē: **mēnesis, 1. pusgads, 2. pusgads, mācību gads** vai **no–līdz**. Tabulā virs datumiem mēnešu nosaukumi, pēdējā kolonnā % par periodu; atzīmes var ievadīt visā periodā. Poga “Kopsavilkums” atver to pašu periodu cilnē “Periods”.',
+    { v: '1.65.1', from: '1.64.0', date: '2026-11-30', title: 'Perioda apmeklējums', items: [
+      'Apmeklējuma **mēneša tabulā** — perioda izvēle kā e-klasē: **mēnesis, 1. pusgads, 2. pusgads, mācību gads** vai **no–līdz**. Tabulā virs datumiem mēnešu nosaukumi, pēdējā kolonnā % par periodu; atzīmes var ievadīt visā periodā. Poga “Kopsavilkums” atver to pašu periodu cilnē “Periods”. Izvēle **Viss / Nodarbības / Pasākumi**; “Jaunsardzes dienas” rāda tikai izvēlētās nedēļas dienas (citas — tikai, ja tajās ir atzīmes).',
       'Apmeklējumā jauna cilne **“Periods”**: apmeklējums par **mācību gadu, pusgadu, šo mēnesi, izvēlētiem mēnešiem** vai **datumiem no–līdz** — grupai vai visai vienībai; **nodarbības**, **pasākumi** vai **viss**. Katrai personai: bija / no cik, %, nebija, slimības dēļ, pasākumi un pa mēnešiem. Lejupielāde Excel (CSV) un drukāšana.'
     ] },
     { v: '1.63.1', from: '1.63.0', date: '2026-11-30', title: 'Rediģēšanas logā — citas personas izvēle', items: [
