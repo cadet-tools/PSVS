@@ -1,5 +1,8 @@
 # Izmaiņu vēsture
 
+## 1.60.1 — 2026-11-30
+- Labots: līguma izbeigšana rādīja “nav līguma”, ja līgums bija **pievienots kā fails** (skenēts, dokumenta veids “Līgums”), nevis sagatavots rīkā. Tagad `CP.termination.contractsOf(p)` ņem vērā rīkā sagatavotos līgumus, dokumentus “Līgums” (Nr. un datums no dokumenta; veids pēc vecuma līguma datumā) un līguma Nr. kartītē; dublikāti pēc numura netiek rādīti. Izbeidzot pievienotajam dokumentam tiek ierakstīts `terminated` (fails netiek mainīts), Dokumentos redzams “izbeigts …”.
+
 ## 1.60.0 — 2026-11-30 — vienošanās par līguma izbeigšanu
 - Jaunas oficiālās veidnes `vendor/templates/vienosanas-jaunietis.docx` un `vienosanas-parstavis.docx` — no Jaunsardzes centra veidlapām “Vienošanās par līguma izbeigšanu” (APSTIPRINĀTS ar 15.06.2021. noteikumiem Nr.5-NOT); atzīmes ieliek `src/_buvesana/veidnes_vienosanas.py`, teksts nav mainīts. Bez logo.
 - `src/js/termination.js`: logs `#termDialog` (persona, izbeidzamais līgums no `p.contracts` vai ievadīts, līguma Nr./datums ģenitīvā, “ar ko” akuzatīvā — ieteikums labojams, vienošanās Nr./datums/vieta, instruktora dati no līgumu iestatījumiem, personas un pārstāvja dati). Priekšskatījums un Word fails (kopija personas mapē, ieraksts `p.terminations`).

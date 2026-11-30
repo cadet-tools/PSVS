@@ -28,9 +28,27 @@
   }).join(' ');
   let cur = null;   // { pid, kind, parent, cid, l_nr, l_date, l_par, l_ar, v_nr, date, place, sign, archive, left, reason, fields }
 
-  const activeContracts = p => (p?.contracts || []).filter(c => !c.archived).sort((a, b) => String(b.date || b.at).localeCompare(String(a.date || a.at)));
+  const ageAt = (birth, iso) => { const b = ymd(birth), d = ymd(iso); if (!b) return null; if (!d) return U.age(birth); return d[1] - b[1] - ((+d[2] < +b[2] || (+d[2] === +b[2] && +d[3] < +b[3])) ? 1 : 0); };
+  /** Visi personas līgumi: sagatavotie rīkā (p.contracts) + skenētie/pievienotie dokumenti “Līgums” + tikai kartītē ierakstīts Nr. */
+  function contractsOf(p) {
+    if (!p) return [];
+    const out = (p.contracts || []).map(c => ({ ...c, src: 'tool' }));
+    const nos = new Set(out.map(c => String(c.no || '').trim()).filter(Boolean));
+    for (const d of (S.db.documents || []).filter(d => d.personId === p.id && d.kind === 'Līgums')) {
+      const no = String(d.contractNo || '').trim();
+      if (no && nos.has(no)) continue;   // rīkā sagatavotā līguma fails — jau sarakstā
+      if (no) nos.add(no);
+      const date = D.docDate(d), a = ageAt(p.birth, date);
+      out.push({ id: 'doc:' + d.id, no, date, kind: a != null && a >= 18 ? 'jaunietis' : 'parstavis', archived: d.terminated?.date || '', src: 'doc', file: (d.path || '').split('/').pop() });
+    }
+    const cn = String(p.contractNo || '').trim();
+    if (cn && !nos.has(cn)) out.push({ id: 'card', no: cn, date: '', kind: (U.age(p.birth) ?? 0) >= 18 ? 'jaunietis' : 'parstavis', archived: p.status === 'archived' ? 'x' : '', src: 'card' });
+    return out.sort((a, b) => (!!a.archived - !!b.archived) || String(b.date || b.at || '').localeCompare(String(a.date || a.at || '')));   // spēkā esošie, jaunākais pirmais
+  }
+  const activeContracts = p => contractsOf(p).filter(c => !c.archived);
+  const hasContract = p => activeContracts(p).length > 0;
   function fromPerson(p, cid) {
-    const c = (p.contracts || []).find(x => x.id === cid) || activeContracts(p)[0] || null;
+    const c = contractsOf(p).find(x => x.id === cid) || activeContracts(p)[0] || null;
     const age = U.age(p.birth), kind = c?.kind || (age != null && age >= 18 ? 'jaunietis' : 'parstavis');
     const parent = c?.params?.parent || 1;
     const fields = { ...H().personData(p, parent), ...(c?.params?.fields || {}) };
@@ -62,15 +80,15 @@
     const people = S.db.people.filter(x => x.status !== 'archived' || x.id === c.pid).sort((a, b) => U.cmp(U.sortName(a), U.sortName(b)));
     const inp = (k, l, v, w = '') => `<div class="field ${w}"><label>${l}</label><input data-tf="${k}" value="${esc(v ?? '')}"></div>`;
     const top = (k, l, v, w = '', t = '') => `<div class="field ${w}"><label>${l}</label><input data-tc="${k}" ${t ? `type="${t}"` : ''} value="${esc(v ?? '')}"></div>`;
-    const cs = p ? (p.contracts || []) : [];
+    const cs = contractsOf(p);
     const warn = [];
     if (p && !c.l_nr) warn.push('nav norādīts izbeidzamā līguma numurs');
     if (p && !c.l_date) warn.push('nav norādīts līguma datums');
     if (c.kind === 'parstavis' && p && !H().relText(f)) warn.push('izvēlies pārstāvja statusu');
     if (!I.name || !I.parvalde || !I.nodala) warn.push('aizpildi instruktora datus (Līguma logā vai Iestatījumos)');
     U.$('termBody').innerHTML = `<div class="fieldgrid">
-        <div class="field wide"><label>Persona</label><select data-tc="pid"><option value="">— izvēlies —</option>${people.map(x => opt(x.id, `${U.sortName(x)}${D.groupOf(x) ? ' · ' + D.groupOf(x) : ''}${(x.contracts || []).some(k => !k.archived) ? '' : ' (nav līguma rīkā)'}`, c.pid)).join('')}</select></div>
-        ${p ? `<div class="field wide"><label>Izbeidzamais līgums</label><select data-tc="cid">${cs.map(k => opt(k.id, `Nr. ${k.no || '(bez numura)'} · ${U.fmtDate(k.date)} · ${k.kind === 'jaunietis' ? 'ar jaunieti' : 'ar likumisko pārstāvi'}${k.archived ? ' · arhivēts' : ''}`, c.cid)).join('')}${opt('', 'Cits — ievadīt numuru un datumu', c.cid)}</select></div>` : ''}
+        <div class="field wide"><label>Persona</label><select data-tc="pid"><option value="">— izvēlies —</option>${people.map(x => opt(x.id, `${U.sortName(x)}${D.groupOf(x) ? ' · ' + D.groupOf(x) : ''}${hasContract(x) ? '' : ' (nav līguma)'}`, c.pid)).join('')}</select></div>
+        ${p ? `<div class="field wide"><label>Izbeidzamais līgums</label><select data-tc="cid">${cs.map(k => opt(k.id, `Nr. ${k.no || '(bez numura)'}${k.date ? ' · ' + U.fmtDate(k.date) : ''} · ${k.src === 'doc' ? 'pievienots fails' + (k.file ? ' (' + k.file + ')' : '') : k.src === 'card' ? 'Nr. no kartītes' : 'sagatavots rīkā'}${k.archived ? ' · izbeigts/arhivēts' : ''}`, c.cid)).join('')}${opt('', 'Cits — ievadīt numuru un datumu', c.cid)}</select></div>` : ''}
         <div class="field"><label>Veids</label><select data-tc="kind">${opt('parstavis', 'Ar likumisko pārstāvi', c.kind)}${opt('jaunietis', 'Ar jaunieti (18+)', c.kind)}</select></div>
         ${top('l_nr', 'Līguma Nr.', c.l_nr)}${top('l_date', 'Līguma datums', c.l_date, '', 'date')}
         ${top('l_ar', 'Līgums noslēgts ar <small class="muted">(ar ko? — akuzatīvā)</small>', c.l_ar)}${top('l_par', 'Līgums par', c.l_par)}
@@ -97,7 +115,7 @@
     if (kf) { cur.fields[kf] = t.value; if (kf === 'p_rel' && !typing) draw(); if (kf === 'p_vards' && cur.kind === 'parstavis' || kf === 'j_vards' && cur.kind === 'jaunietis') { cur.l_ar = accusative(t.value); const a = dlg().querySelector('[data-tc=l_ar]'); if (a) a.value = cur.l_ar; } return; }
     if (k === 'archive') { cur.archive = t.checked; draw(); return; }
     if (k === 'pid') { const p = D.person(t.value); Object.assign(cur, p ? fromPerson(p) : { pid: '', cid: '', fields: {} }); draw(); return; }
-    if (k === 'cid') { const p = D.person(cur.pid); const c = (p.contracts || []).find(x => x.id === t.value); Object.assign(cur, fromPerson(p, t.value)); if (!c) { cur.cid = ''; cur.l_nr = ''; cur.l_date = ''; } draw(); return; }
+    if (k === 'cid') { const p = D.person(cur.pid); const c = contractsOf(p).find(x => x.id === t.value); Object.assign(cur, fromPerson(p, t.value)); if (!c) { cur.cid = ''; cur.l_nr = ''; cur.l_date = ''; } draw(); return; }
     cur[k] = k === 'parent' ? Number(t.value) : t.value;
     if (k === 'parent') { const p = D.person(cur.pid); Object.assign(cur.fields, Object.fromEntries(Object.entries(H().personData(p, cur.parent)).filter(([x]) => x.startsWith('p_')))); cur.l_ar = accusative(cur.fields.p_vards); }
     if (k === 'kind') cur.l_ar = accusative(cur.kind === 'jaunietis' ? cur.fields.j_vards : cur.fields.p_vards);
@@ -151,9 +169,11 @@
       (p.terminations = p.terminations || []).push(rec);
       D.audit(p.id, 'update', ['Sagatavota vienošanās par līguma izbeigšanu' + (cur.l_nr ? ' (līgums Nr. ' + cur.l_nr + ')' : '')]);
       if (cur.archive) {
-        const c = (p.contracts || []).find(x => x.id === cur.cid);
-        if (c && !c.archived) { c.archived = cur.date; c.terminated = { date: cur.date, by: rec.id }; }
-        else if (!c) for (const k of (p.contracts || []).filter(k => !k.archived && (!cur.l_nr || k.no === cur.l_nr))) { k.archived = cur.date; k.terminated = { date: cur.date, by: rec.id }; }
+        const term = { date: cur.date, by: rec.id };
+        // rīkā sagatavotie līgumi ar šo numuru (vai izvēlētais)
+        for (const k of (p.contracts || []).filter(k => !k.archived && (k.id === cur.cid || (cur.l_nr && k.no === cur.l_nr)))) { k.archived = cur.date; k.terminated = term; }
+        // pievienotie (skenētie) līguma faili — atzīmē dokumentā; fails netiek mainīts
+        for (const d of (S.db.documents || []).filter(d => d.personId === p.id && d.kind === 'Līgums' && !d.terminated && ('doc:' + d.id === cur.cid || (cur.l_nr && String(d.contractNo || '').trim() === cur.l_nr)))) d.terminated = term;
         rec.archived = true;
         if (p.status !== 'archived') CP.people.archivePerson(p, { left: cur.date, reason: cur.reason || 'Līgums izbeigts ar vienošanos', months: cur.months });
       }
@@ -178,7 +198,7 @@
     p.terminations = p.terminations.filter(x => x.id !== t.id); D.audit(p.id, 'update', ['Noņemts vienošanās ieraksts']); CP.store.changed();
   };
   CP.termination = {
-    accusative,
+    accusative, contractsOf, hasContract,
     /** Rindas personas kartītes kartītē “Līgums” */
     personRows: p => (p.terminations || []).slice().sort((a, b) => String(b.at).localeCompare(String(a.at))).map(t => `<div class="row"><div class="grow small">Vienošanās par izbeigšanu · ${esc(U.fmtDate(t.date))}${t.contractNo ? ' · līgums Nr. ' + esc(t.contractNo) : ''}</div>${t.path ? `<button class="sm ghost" data-act="termView" data-arg="${p.id}|${t.id}">Skatīt</button>` : ''}</div>`).join(''),
     /** Ieraksti lapai “Veidlapas” */

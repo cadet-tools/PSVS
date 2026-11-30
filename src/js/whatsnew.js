@@ -13,8 +13,8 @@
      Sīkus labojumus un atkārtotus tās pašas lietas labojumus NEraksta atsevišķi — papildina esošo
      bloku (palielina v) vai neraksta vispār. Tehniskās detaļas — tikai CHANGELOG.md. */
   const ALL = [
-    { v: '1.60.0', date: '2026-11-30', title: 'Vienošanās par līguma izbeigšanu', items: [
-      'Jauna oficiālā veidlapa **“Vienošanās par līguma izbeigšanu”** (ar jaunieti vai likumisko pārstāvi): Veidlapas → “＋ Līguma izbeigšana” vai kartītē “Līgums” → “Izbeigt līgumu”. Rīks aizpilda datus no kartītes un līguma; sagatavojot Word failu, **līgums tiek atzīmēts kā izbeigts un persona pārvietota uz arhīvu** (dokumenti, ekipējums un vecāku dati paliek).'
+    { v: '1.60.1', from: '1.60.0', date: '2026-11-30', title: 'Vienošanās par līguma izbeigšanu', items: [
+      'Jauna oficiālā veidlapa **“Vienošanās par līguma izbeigšanu”** (ar jaunieti vai likumisko pārstāvi): Veidlapas → “＋ Līguma izbeigšana” vai kartītē “Līgums” → “Izbeigt līgumu”. Rīks aizpilda datus no kartītes un līguma; sagatavojot Word failu, **līgums tiek atzīmēts kā izbeigts un persona pārvietota uz arhīvu** (dokumenti, ekipējums un vecāku dati paliek). Izbeigt var arī **ieskenētu (pievienotu) līgumu** — numurs un datums tiek ņemti no dokumenta.'
     ] },
     { v: '1.59.0', date: '2026-10-20', title: 'Līguma numurs un faila kopēšana', items: [
       '**Līguma numurs ir obligāts**, kad ievieto vai labo dokumentu “Līgums”. Logs to prasa uzreiz; bez numura saglabāt nevar. Numurs redzams arī pie obligātā dokumenta kartītē.',
