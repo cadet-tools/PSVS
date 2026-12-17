@@ -55,7 +55,7 @@
       const t = tech();
       return `<div class="page narrow fb">${ui.backBtn()}
         <section class="card fb-card" id="fbForm"><h3>${ic('flag', '⚑')}Ziņot izstrādātājam</h3>
-          <p class="small muted" style="margin-top:0">Pamanīji kļūdu, ir ideja vai vienkārši gribi pateikt, kā rīks noder? Uzraksti — ziņojums nonāks pie rīka izstrādātāja. Ja gribi atbildi, norādi savu kontaktu.</p>
+          <p class="small muted" style="margin-top:0">Pamanīji kļūdu, ir ideja vai vienkārši gribi pateikt, kā rīks noder? Uzraksti — ziņojums nonāks pie rīka izstrādātāja. Ja gribi atbildi, norādi savu kontaktu.</p><p class="small">Vari arī rakstīt uz <a href="mailto:Cadet.latvia@gmail.com">Cadet.latvia@gmail.com</a>. Saglabāto ziņojuma failu pievieno vēstulei pats.</p>
           <div class="field"><label>Tēma</label><div class="fb-types">${TYPES.map(([k, e, l]) => `<label class="fb-type ${F.type === k ? 'on' : ''}"><input type="radio" name="fbType" value="${k}" ${F.type === k ? 'checked' : ''}><span class="fb-emo">${e}</span>${l}</label>`).join('')}</div></div>
           <div class="field"><label for="fbTitle">Īsi — par ko ir ziņojums</label><input id="fbTitle" maxlength="140" value="${esc(F.title)}" placeholder="${F.type === 'bug' ? 'piem., Neatveras veidlapa “Instruktāža”' : 'piem., Grafikā pievienot krāsu katrai grupai'}"></div>
           <div class="field"><label for="fbText">Apraksts</label><textarea id="fbText" rows="7" placeholder="${esc(PH[F.type])}">${esc(F.text)}</textarea></div>
@@ -221,7 +221,7 @@
   A.fbSend = async () => {
     if (sending || !check()) return;
     const url = sendUrl();
-    if (!url) return ui.toast('Sūtīšana šajā versijā vēl nav ieslēgta. Spied “⇩ Saglabāt failā” un nosūti failu izstrādātājam.', 'warn', 9000);
+    if (!url) return ui.toast('Sūtīšana šajā versijā vēl nav ieslēgta. Spied “⇩ Saglabāt failā” un nosūti failu uz Cadet.latvia@gmail.com.', 'warn', 9000);
     if (!navigator.onLine) return ui.toast('Nav interneta. Mēģini vēlāk vai saglabā ziņojumu failā.', 'warn', 8000);
     sending = true; CP.render();
     let p;
@@ -245,7 +245,7 @@
       <pre>${esc(p.text)}</pre>${p.images.map(i => `<img src="data:image/jpeg;base64,${i.data}" alt="">`).join('')}<h3>Tehniskā informācija</h3><pre>${esc(JSON.stringify(t, null, 1))}</pre></body></html>`;
     U.download(new Blob([html], { type: 'text/html' }), `CADET zinojums ${U.iso()}.html`);
     done(p, false);
-    ui.toast('Ziņojums saglabāts failā. Nosūti to izstrādātājam (piem., e-pastā vai WhatsApp).', 'ok', 8000);
+    ui.toast('Ziņojums saglabāts failā. Nosūti to uz Cadet.latvia@gmail.com.', 'ok', 8000);
   };
   A.fbClear = () => { if ((F.title || F.text || shots.length) && !confirm('Notīrīt ziņojumu?')) return; shots = []; F = Object.assign(blank(), { name: F.name, contact: F.contact, page: F.page }); try { localStorage.removeItem(DKEY); } catch (e) { } CP.render(); };
 
